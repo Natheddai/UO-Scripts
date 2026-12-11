@@ -1,25 +1,34 @@
-// Distribution Chest: send your loot (not weapons or armor) to your own bank box. Stand next to the chest, then press once.
+// Distribution Chest: send your loot (not weapons or armor) to your own bank box.
+// Stand next to the chest you use, then press once.
+//
+// What goes to the bank: whatever is left in your loot bag, plus Arcane Essence from your
+// backpack. See LOOT.md (confirmed by Sir, 11 Dec 2026).
 //
 // Where each line comes from:
-//  - The chest's buttons: Sir's own Razor recording at the chest (2026-12-11):
-//    button 5 = Add Player (then target self), button 1 = Distribute Contents.
-//  - getlabel and the "in" check on the label: Lord Glacier's Dexxer Auto Pilot (lockbox label check).
-//  - What the chest does: wiki.uooutlands.com/Distribution_Chest. It won't send trapped containers,
-//    so keepers are lifted out of the trapped pouch one by one. With "Always Send Items to Bank"
-//    ticked (Sir's is), everything goes to the bank box.
-//  - The chest's player list already holds Sir, added by hand; this script doesn't add anyone.
+//  - Chest buttons, from Sir's Razor recordings at the chest (11 Dec 2026):
+//    10 = Empty Nested Containers, 11 = Retrieve Empty Containers,
+//    1 = Distribute Contents, then 1 and 1 again to confirm.
+//  - What those buttons do: wiki.uooutlands.com/Distribution_Chest. Empty Nested Containers
+//    spills bags into the chest; Retrieve Empty Containers puts empty bags back in your pack.
+//    The chest never sends trapped containers. "Always Send Items to Bank" is ticked on Sir's chest.
+//  - Target-once setup (setvar), "find ... self", getlabel with "in", and "lift ... 9999" for a
+//    whole stack: Lord Glacier's Dexxer Auto Pilot 2.2.5.
+//  - Arcane Essence 12686 hue 2609: Sir's Jaseowns recycle script.
+//  - Razor has no "every item" wildcard for findtype (razorce.com/guide/expressions), so the
+//    chest's own container buttons do the emptying.
 
-// ---- One-time setup ----
-
-// Sir's guild has three distribution chests (each item has its own serial), so target the
-// one you use once. Same prompt-then-setvar pattern as Glacier's LootChest setup.
+// ---- One-time setup: the exact bag and chest, remembered by their ID ----
+if not varexist lootbag
+  overhead 'Target your loot bag'
+  setvar lootbag
+endif
 if not varexist distro
   overhead 'Target your distribution chest'
   setvar distro
 endif
 
 // 1. Only use an empty chest, so nobody else's items get sent to you.
-//    Known gap: the label check also passes for 10, 20, 100... items. Watch the first runs.
+//    Known gap: the label check also passes for 10, 20, 100... items.
 getlabel distro distrolabel
 wait 250
 if "0 items" in distrolabel
@@ -29,14 +38,47 @@ else
   stop
 endif
 
-// 2. Move loot into the chest: NOT WRITTEN YET. Sir's rule (2026-12-11): weapons and armor go
-//    to the vault, never through this chest; only actual loot goes to the bank. Waiting on Sir's
-//    list of what counts as loot and where it is carried.
+// 2. The loot bag must be on you.
+if not find lootbag self
+  overhead 'Loot bag not on you, stopping' 34
+  stop
+endif
 
-// 3. Distribute to the player list (button 1 = Distribute Contents).
+// 3. Arcane Essence from your backpack into the chest.
+while findtype 12686 backpack 2609 as essence
+  lift essence 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore essence
+endwhile
+@clearignore
+
+// 4. The whole loot bag into the chest.
+lift lootbag
+drop distro -1 -1 -1
+wait 1000
+
+// 5. Empty the bag into the chest, then take the empty bag back.
 dclick distro
 waitforgump any 5000
+gumpresponse 10
+waitforgump any 5000
+gumpresponse 11
+waitforgump any 5000
+wait 500
+
+// 6. Never send the bag itself: stop if it didn't come back.
+if not find lootbag self
+  overhead 'Loot bag still in the chest, stopping' 34
+  stop
+endif
+
+// 7. Send: Distribute Contents, then the two confirmations.
 gumpresponse 1
-wait 1500
+waitforgump any 5000
+gumpresponse 1
+waitforgump any 5000
+gumpresponse 1
+waitforgump any 5000
 gumpclose
 overhead 'Loot sent'
