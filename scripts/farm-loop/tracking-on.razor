@@ -1,0 +1,31 @@
+// Red alert, part 1: turn on Tracking for hostile players (one key press)
+// Needs: the Tracking skill. Lord Glacier's Dexxer Auto Pilot uses tracking from 50 skill up,
+// and says to tick "Ignore Houses/Ships" in the Tracking menu.
+// The lines below are copied from the Jaseowns Ultimate Mining Script
+// (outlands.uorazorscripts.com/miner-bot). What gump buttons 8 and 6 do is not documented;
+// Jase's script presses 8 until the server says "You will now hunt all hostile players.", then 6.
+// This script only turns tracking on. The alert is a Razor overhead message (see SETUP.md),
+// and you press recall yourself: no script reacts to the alert.
+if skill "Tracking" > 0
+  if findbuff "tracking"
+    overhead 'Tracking is already on' 88
+  else
+    clearsysmsg
+    while not gumpexists 4267467659
+      useskill 'tracking'
+      wait 200
+    endwhile
+    if gumpexists 4267467659
+      while not insysmsg "You will now hunt all hostile players."
+        gumpresponse 8 4267467659
+        waitforgump 4267467659 5000
+      endwhile
+      gumpresponse 6 4267467659
+      wait 200
+    endif
+    gumpclose 4267467659
+    overhead 'Tracking hostile players' 88
+  endif
+else
+  overhead 'No Tracking skill' 34
+endif
