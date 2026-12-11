@@ -33,7 +33,12 @@ Your dexxer has no Tracking, so the red check uses Lord Glacier's method: Razor'
    ends with `replay`.
 2. Test it with a friend nearby first if you can, or watch for "[ RED ALERT ]" over your head.
    It cancels your target, turns off war mode, recalls to `home` and stops the script.
-3. Extra, optional: Razor's Options tab has "Show Incoming People/Creatures", which "will show the
+3. Farming in a dungeon: you can't recall there except near a golden Dungeon Moongate
+   (wiki.uooutlands.com/Dungeon_Moongates). Set `redEscapeInDungeon` to 1 at the top of the block,
+   and on a red it runs `quick-escape-gate` (Jase's script) instead. That script takes a moongate
+   within 2 tiles, then runs `travel-home` from the town you land in. Farther away it says
+   "Move closer!" and keeps trying while you walk to the gate.
+4. Extra, optional: Razor's Options tab has "Show Incoming People/Creatures", which "will show the
    names of players and creatures as they enter your screen" (razorce.com/help/options).
 
 ### Tracking alert (only for a character with Tracking)
