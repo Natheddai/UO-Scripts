@@ -15,9 +15,11 @@ if not varexist keeperbag
   setvar keeperbag
 endif
 
-if not findtype "distribution chest" ground -1 -1 2 as distro
-  overhead 'No distribution chest in reach' 34
-  stop
+// Sir's guild has three distribution chests (each item has its own serial), so target the
+// one you use once. Same prompt-then-setvar pattern as Glacier's LootChest setup.
+if not varexist distro
+  overhead 'Target your distribution chest'
+  setvar distro
 endif
 
 // 1. Only use an empty chest, so nobody else's items get sent to you.

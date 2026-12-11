@@ -21,7 +21,7 @@ Source: razorce.com/help/hotkeys.
 ## 3. Drop-off, in two steps
 The Distribution Chest is too far from the drop-off tile, so there are two scripts.
 1. **distro-loot**, next to the Distribution Chest. The first press asks you to target your keeper
-   pouch (the trapped one inside your plain pouch). It stops unless the chest's label says "0 items",
+   pouch (the trapped one inside your plain pouch), then the chest you use. It stops unless the chest's label says "0 items",
    moves your keepers into the chest, and presses Distribute Contents (button 1, from your recording).
    You must already be on the chest's player list, and "Always Send Items to Bank" ticked.
    Known gap: the "0 items" check also passes for 10, 20, 100... items, so watch the first runs.
