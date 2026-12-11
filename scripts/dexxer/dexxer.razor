@@ -1,0 +1,1214 @@
+#######
+#####
+##  Character build 1.4.6 (based on Jaseowns 4.5.1)
+##  12/09/2026
+##     - use Greater Cure as soon as poisoned with a retry interval
+##     - raise health potion and Holy Light thresholds for solo survival
+##     - allow Holy Light during an active bandage
+##     - align self-bandage retry timing with full Self Treatment
+##     - adds Chivalry recovery mode after emergency healing or low symbol reserves
+##     - pauses Enemy of One and Consecrate while rebuilding the DF plus heal reserve
+##     - removes Consecrate as an automatic fallback when Enemy of One is enabled
+##     - protects five symbols for emergency Holy Light after spending on DF or EoO
+##  9/29/2024
+##     - fixed missing timer
+##
+##  9/25/2024
+##     - add kegs
+##
+##  8/23/2024
+##     - adding explosion potions
+##
+##  8/16/2024
+##     - fix potion check for satchel equipped or not
+##
+##  7/22/2024
+##     - updated the codex bar to be an option
+##
+##  7/1/2024
+##     - add weapon abilities + fixed timer (after stream)
+##  5/28/2024
+##    - add preference for taunt jaseowns_AutoTaunting and skinning default off
+###
+
+
+
+
+#### Notes for next time:
+    ## Cooldown check for pvp timer to avoid chiv abiltiies
+    ## add a check for warmode to still drink pots if you lose health
+    
+# Basic Heal and Chivalry abilities - character-specific rewrite
+# UO Outlands / Razor
+# Chivalry casts follow the proven activation sequence from the original script.
+@setvar! showTargetOverheadMessages 1
+@setvar! cdPreventOverheadSpam 2000
+
+################################
+###### Random abilities
+################
+@setvar! automaticallySkinCorpses 0
+@setvar! automaticallyPoisonWeaponThatIsEquipped 0
+
+###
+## Alchemy Throw Pot (will disable automatically if less than 80 alchemy)
+###
+@setvar! jaseowns_AutoExplodePot 0
+
+
+###
+## Auto Taunt
+###
+@setvar! jaseowns_AutoTaunting 0
+
+################################
+###### Potion Controllers
+################
+@setvar! automaticallyDrinkStrPot 1
+@setvar! automaticallyDrinkAgiPot 1
+@setvar! automaticallyDrinkMagicPot 1
+@setvar! automaticallyDrinkHealPot 1
+@setvar! automaticallyDrinkCurePot 1
+@setvar! automaticallyDrinkRefreshPot 1
+
+@setvar! hpCheckToTriggerHealPotion 90
+@setvar! curePotionRetryInterval 3000
+@setvar! stamDiffCheckToTriggerRedPotion 10
+
+# Prevents bandages being started for tiny amounts of missing health.
+@setvar! minimumHealthMissingForBandage 25
+
+@setvar! drinkPotionsEvenIfInWarModeAndYouLoseHealth 1
+
+# This will be used to grab from keg if you have one
+@setvar! jaseowns_HealthPotCountInBackpack 2
+@setvar! jaseowns_CurePotCountInBackpack 2
+@setvar! jaseowns_ExplosionPotCountInBackpack 2
+@setvar! jaseowns_StrengthPotCountInBackpack 2
+@setvar! jaseowns_MagicResistPotCountInBackpack 2
+@setvar! jaseowns_RefreshPotCountInBackpack 2
+@setvar! jaseowns_AgilityPotCountInBackpack 2
+
+# Overhead counts (helps to know when low)
+@setvar! jaseowns_OverheadAlertsAboutPotionsTimerCD 5000
+@setvar! jaseowns_NoEmptyBottlesAlert 1
+@setvar! jaseowns_HealPotOverheadAlert 1
+@setvar! jaseowns_CurePotOverheadAlert 1
+@setvar! jaseowns_ExplosionPotOverheadAlert 0
+@setvar! jaseowns_StrengthPotOverheadAlert 1
+@setvar! jaseowns_MagicResistPotOverheadAlert 0
+@setvar! jaseowns_RefreshPotOverheadAlert 0
+@setvar! jaseowns_AgilityPotOverheadAlert 0
+
+################################
+###### Chiv abilities
+################
+@setvar! useCleanseByFireAutomatically 1
+@setvar! useCloseWoundsAutomatically 1
+@setvar! useHolyLightAutomatically 1
+@setvar! useDivineFuryAutomatically 1
+@setvar! useConsecrateWeaponAutomatically 0
+@setvar! useEnemyOfOneAutomatically 1
+@setvar! hpTriggerForHolyLight 90
+@setvar! lowHealthTriggerForNobleSacrifice 50
+
+# Recovery mode protects enough symbols for Divine Fury plus an emergency heal.
+@setvar! chivReserveHealthTrigger 60
+if not varexist chivRecoveryMode144
+    @setvar! chivRecoveryMode144 0
+endif
+@setvar! showChivSymbolReadout 1
+@setvar! chivSymbolReadoutInterval 10000
+
+################################
+###### Weapon abilities
+################
+@setvar! jaseowns_LoadFullCodexBar 0
+@setvar! jaseowns_LoadWeaponAbilityBar 1
+
+@setvar! jaseowns_UseAbilityTimerCD 5000
+
+@setvar! jaseowns_UseAbility1 1
+@setvar! jaseowns_UseAbility2 0
+@setvar! jaseowns_UseAbility3 0
+
+@setvar! myRangeCheckForTarget 1
+
+@setvar! cdCleanseByFire 31000
+@setvar! cdCloseWounds 31000
+@setvar! cdHolyLight 31000
+@setvar! cdDivineFury 30000
+@setvar! cdNobleSacrifice 31000
+@setvar! cdConsecrateWeapon 31000
+@setvar! cdEnemyOfOne 31000
+
+################################
+###### Chiv abilities overheads
+################
+@setvar! showChivUsageAsOverhead 1
+@setvar! showChivUsageAsSystemMessage 1
+@setvar! showChivUsageAsOverheadColor 88
+@setvar! showChivUsageAsSystemMessageColor 88
+
+###########
+# If shit is not working right, adjust this number to ping
+#####
+@setvar! minimumWaitForPing 200
+@setvar! minimumWaitForPingUnequipping 650
+@setvar! cdPreventChivAbilitySpam 750
+@setvar! cdSkinningCheck 3000
+
+##############################################
+###########  MAIN LOOP
+#######
+        
+
+@setvar! jaseowns_AutoExplodePotTimerCD 15000
+if not timerexists jaseowns_AutoExplodePotTimer
+    settimer jaseowns_AutoExplodePotTimer jaseowns_AutoExplodePotTimerCD
+endif
+
+if skill "Alchemy" < 80
+    @setvar! jaseowns_AutoExplodePot 0
+endif
+
+if not timerexists jaseowns_UseAbility1Timer
+    settimer jaseowns_UseAbility1Timer 30000
+endif
+
+if not timerexists jaseowns_UseAbility2Timer
+    settimer jaseowns_UseAbility2Timer 30000
+endif
+
+if not timerexists jaseowns_UseAbility3Timer
+    settimer jaseowns_UseAbility3Timer 30000
+endif
+
+if not timerexists jaseowns_OverheadAlertsAboutPotionsTimer
+  settimer jaseowns_OverheadAlertsAboutPotionsTimer jaseowns_OverheadAlertsAboutPotionsTimerCD
+endif
+# This will be used to grab from keg if you have one
+if not varexist jaseowns_HealthPotCountInBackpack
+    @setvar! jaseowns_HealthPotCountInBackpack 2
+endif
+if not varexist jaseowns_CurePotCountInBackpack
+    @setvar! jaseowns_CurePotCountInBackpack 2
+endif
+if not varexist jaseowns_ExplosionPotCountInBackpack
+    @setvar! jaseowns_ExplosionPotCountInBackpack 2
+endif
+if not varexist jaseowns_StrengthPotCountInBackpack
+    @setvar! jaseowns_StrengthPotCountInBackpack 2
+endif
+if not varexist jaseowns_MagicResistPotCountInBackpack
+    @setvar! jaseowns_MagicResistPotCountInBackpack 2
+endif
+if not varexist jaseowns_RefreshPotCountInBackpack
+    @setvar! jaseowns_RefreshPotCountInBackpack 2
+endif
+if not varexist jaseowns_AgilityPotCountInBackpack
+    @setvar! jaseowns_AgilityPotCountInBackpack 2
+endif
+
+@setvar! jaseowns_UseItemTimerCD 500
+settimer jaseowns_UseItemTimer jaseowns_UseItemTimerCD
+
+
+@setvar! cdWorldSaveOver 15000
+
+while not dead
+
+    ## KEG CHECK (need empty bottles)
+    if findtype 3854 self 0
+
+        @setvar! jaseowns_TempOverheadHelper 0
+    
+        if timer jaseowns_UseItemTimer >= jaseowns_UseItemTimerCD and findtype 3854 self 0 and counttype 3852 self 0 < jaseowns_HealthPotCountInBackpack
+            if findtype 6464 self 253 as jaseowns_Keg
+                settimer jaseowns_UseItemTimer 0
+                dclick jaseowns_Keg
+                wait 200
+            endif
+            if jaseowns_HealPotOverheadAlert = 1 and timer jaseowns_OverheadAlertsAboutPotionsTimer >= jaseowns_OverheadAlertsAboutPotionsTimerCD
+                @setvar! jaseowns_TempOverheadHelper 1
+                if counttype 3852 self 0 as jaseowns_PotCount
+                    overhead "Heal potions: {{jaseowns_PotCount}} / {{jaseowns_HealthPotCountInBackpack}}" 253
+                else
+                    overhead "Heal potions: 0 / {{jaseowns_HealthPotCountInBackpack}}" 253
+                endif
+            endif
+        endif
+        
+        if timer jaseowns_UseItemTimer >= jaseowns_UseItemTimerCD and findtype 3854 self 0 and counttype 3847 self 0 < jaseowns_CurePotCountInBackpack
+            if findtype 6464 self 44 as jaseowns_Keg
+                settimer jaseowns_UseItemTimer 0
+                dclick jaseowns_Keg
+                wait 200
+            endif
+            if jaseowns_CurePotOverheadAlert = 1 and timer jaseowns_OverheadAlertsAboutPotionsTimer >= jaseowns_OverheadAlertsAboutPotionsTimerCD
+                @setvar! jaseowns_TempOverheadHelper 1
+                if counttype 3847 self 0 as jaseowns_PotCount
+                    overhead "Cure potions: {{jaseowns_PotCount}} / {{jaseowns_CurePotCountInBackpack}}" 44
+                else
+                    overhead "Cure potions: 0 / {{jaseowns_CurePotCountInBackpack}}" 44
+                endif
+            endif
+        endif
+                
+        if timer jaseowns_UseItemTimer >= jaseowns_UseItemTimerCD and findtype 3854 self 0 and counttype 3853 self 0 < jaseowns_ExplosionPotCountInBackpack
+            if findtype 6464 self 419 as jaseowns_Keg
+                settimer jaseowns_UseItemTimer 0
+                dclick jaseowns_Keg
+                wait 200
+            endif
+            if jaseowns_ExplosionPotOverheadAlert = 1 and timer jaseowns_OverheadAlertsAboutPotionsTimer >= jaseowns_OverheadAlertsAboutPotionsTimerCD
+                if counttype 3853 self 0 as jaseowns_PotCount
+                    @setvar! jaseowns_TempOverheadHelper 1
+                    overhead "Explosion potions: {{jaseowns_PotCount}} / {{jaseowns_ExplosionPotCountInBackpack}}" 419
+                else
+                    overhead "Explosion potions: 0 / {{jaseowns_ExplosionPotCountInBackpack}}" 419
+                endif
+            endif
+        endif
+
+        if timer jaseowns_UseItemTimer >= jaseowns_UseItemTimerCD and findtype 3854 self 0 and counttype 3849 self 0 < jaseowns_StrengthPotCountInBackpack
+            if findtype 6464 self 956 as jaseowns_Keg
+                settimer jaseowns_UseItemTimer 0
+                dclick jaseowns_Keg
+                wait 200
+            endif
+            if jaseowns_StrengthPotOverheadAlert = 1 and timer jaseowns_OverheadAlertsAboutPotionsTimer >= jaseowns_OverheadAlertsAboutPotionsTimerCD
+                @setvar! jaseowns_TempOverheadHelper 1
+                if counttype 3849 self 0 as jaseowns_PotCount
+                    overhead "Strength potions: {{jaseowns_PotCount}} / {{jaseowns_StrengthPotCountInBackpack}}" 956
+                else
+                    overhead "Strength potions: 0 / {{jaseowns_StrengthPotCountInBackpack}}" 956
+                endif
+            endif
+        endif
+        
+        if timer jaseowns_UseItemTimer >= jaseowns_UseItemTimerCD and findtype 3854 self 0 and counttype 3846 self 0 < jaseowns_MagicResistPotCountInBackpack
+            if findtype 6464 self 1109 as jaseowns_Keg
+                settimer jaseowns_UseItemTimer 0
+                dclick jaseowns_Keg
+                wait 200
+            endif
+            if jaseowns_MagicResistPotOverheadAlert = 1 and timer jaseowns_OverheadAlertsAboutPotionsTimer >= jaseowns_OverheadAlertsAboutPotionsTimerCD
+                @setvar! jaseowns_TempOverheadHelper 1
+                if counttype 3846 self 0 as jaseowns_PotCount
+                    overhead "Resist potions: {{jaseowns_PotCount}} / {{jaseowns_MagicResistPotCountInBackpack}}" 1109
+                else
+                    overhead "Resist potions: 0 / {{jaseowns_MagicResistPotCountInBackpack}}" 1109
+                endif
+            endif
+        endif
+
+        if timer jaseowns_UseItemTimer >= jaseowns_UseItemTimerCD and findtype 3854 self 0 and counttype 3851 self 0 < jaseowns_RefreshPotCountInBackpack
+            if findtype 6464 self 37 as jaseowns_Keg
+                settimer jaseowns_UseItemTimer 0
+                dclick jaseowns_Keg
+                wait 200
+            endif
+            if jaseowns_RefreshPotOverheadAlert = 1 and timer jaseowns_OverheadAlertsAboutPotionsTimer >= jaseowns_OverheadAlertsAboutPotionsTimerCD
+                @setvar! jaseowns_TempOverheadHelper 1
+                if counttype 3851 self 0 as jaseowns_PotCount
+                    overhead "Refresh potions: {{jaseowns_PotCount}} / {{jaseowns_RefreshPotCountInBackpack}}" 37
+                else
+                    overhead "Refresh potions: 0 / {{jaseowns_RefreshPotCountInBackpack}}" 37
+                endif
+            endif
+        endif
+        
+        if timer jaseowns_UseItemTimer >= jaseowns_UseItemTimerCD and findtype 3854 self 0 and counttype 3848 self 0 < jaseowns_AgilityPotCountInBackpack
+            if findtype 6464 self 93 as jaseowns_Keg
+                settimer jaseowns_UseItemTimer 0
+                dclick jaseowns_Keg
+                wait 200
+            endif
+            if jaseowns_AgilityPotOverheadAlert = 1 and timer jaseowns_OverheadAlertsAboutPotionsTimer >= jaseowns_OverheadAlertsAboutPotionsTimerCD
+                @setvar! jaseowns_TempOverheadHelper 1
+                if counttype 3848 self 0 as jaseowns_PotCount
+                    overhead "Agility potions: {{jaseowns_PotCount}} / {{jaseowns_AgilityPotCountInBackpack}}" 93
+                else
+                    overhead "Agility potions: 0 / {{jaseowns_AgilityPotCountInBackpack}}" 93
+                endif
+            endif
+        endif
+        
+        if jaseowns_TempOverheadHelper = 1
+            settimer jaseowns_OverheadAlertsAboutPotionsTimer 0
+        endif
+    elseif jaseowns_NoEmptyBottlesAlert = 1 and timer jaseowns_OverheadAlertsAboutPotionsTimer >= jaseowns_OverheadAlertsAboutPotionsTimerCD and findtype "keg" self
+        overhead "No empty bottles, you might be missing potions" 34
+        settimer jaseowns_OverheadAlertsAboutPotionsTimer 0
+    endif
+
+    if not gumpexists 3954121934 and jaseowns_LoadWeaponAbilityBar = 1
+        say '[abilitieshotbar'
+        waitforgump 3954121934 5000
+    endif
+
+    if not timerexists skinningCheckTimer
+        settimer skinningCheckTimer cdSkinningCheck
+    endif
+
+    if automaticallySkinCorpses = 1 and findtype "corpse" ground -1 -1 2 as jorpse
+        if findtype "Elven Spellblade" backpack and timer skinningCheckTimer >= cdSkinningCheck 
+            while not targetexists 
+                useskill 'forensicevaluation'
+            endwhile
+            if targetexists 
+                hotkey "Target Self"
+                wait minimumWaitForPing
+                settimer skinningCheckTimer 0
+                @ignore jorpse
+            endif
+        endif
+    endif
+
+    // Trapped
+    if paralyzed 
+        if findtype "pouch" backpack 38 
+            yell "[pouch"
+            wait minimumWaitForPing
+        else
+            overhead "Out of Pouches!" 34
+        endif
+    endif
+
+    if findbuff "weaken" and weight > maxweight 
+        if findtype "gold coin" backpack as item
+            lift item 2000
+            droprelloc 0 0
+            wait minimumWaitForPing
+            if insysmsg "cannot drop anything"
+                drop backpack -1 -1 -1
+            endif
+            wait minimumWaitForPingUnequipping
+        else
+            overhead "We are overweight and cannot drop anything" 34
+        endif
+    endif
+#
+#    if not varexist jaseCrimHealCheck
+#        gumpclose 3587807212
+#        while not gumpexists 3587807212
+#            say '[commands'
+#            wait 200
+#        endwhile
+#        gumpresponse 11 3587807212
+#        waitforgump 3587807212 5000
+#        gumpresponse 3 3587807212
+#        waitforgump 3587807212 5000
+#        if ingump "[PreventCriminalHealing" 3587807212
+#            if ingump "Prevented"
+#                gumpclose 3587807212
+#            else
+#                gumpresponse 29 3587807212
+#                waitforgump 3587807212 5000
+#                gumpclose 3587807212
+#            endif
+#        endif
+#        @setvar! jaseCrimHealCheck 1
+#    endif
+
+    if not timerexists worldSaveTimer
+        settimer worldSaveTimer cdWorldSaveOver
+    endif
+
+    if insysmsg 'world will save'
+        overhead "World save coming soon.."
+        settimer worldSaveTimer 0
+    elseif insysmsg 'world is saving'
+        for 100
+            overhead 'Waiting for world save...'
+            wait 100
+            if insysmsg 'save complete'
+                settimer worldSaveTimer cdWorldSaveOver
+                overhead 'Save complete - continue on!' 88
+                break
+            endif
+        endfor
+    endif
+
+    if timer worldSaveTimer >= cdWorldSaveOver
+        if automaticallyPoisonWeaponThatIsEquipped = 1 and skill "Poisoning" > 0
+            if findlayer self righthand as found
+                @setvar! weapon_equipped found
+            elseif findlayer self lefthand as found
+                @setvar! weapon_equipped found
+            else
+                overhead "Unknown or no weapon equipped" 34
+                stop
+            endif  
+            getlabel weapon_equipped desc
+            if "poison charges" in desc
+                // do nothing
+            else
+                if findtype "Green Potion" backpack
+                    menu weapon_equipped 0
+                else
+                    overhead "No poison pots" 34
+                endif
+            endif  
+        endif
+    endif
+
+    if not findtype "White Potion" self
+        @setvar! automaticallyDrinkStrPot 0
+    endif
+
+    if not findtype "Blue Potion" self
+        @setvar! automaticallyDrinkAgiPot 0
+    endif
+
+    if not findtype "Black Potion" self
+        @setvar! automaticallyDrinkMagicPot 0
+    endif
+
+    @setvar! cdAids 15000
+    if dex >= 100
+        @setvar! cdAids 6500
+    elseif dex >= 85
+        @setvar! cdAids 8000
+    elseif dex >= 70
+        @setvar! cdAids 9000
+    elseif dex >= 55
+        @setvar! cdAids 10000
+    elseif dex >= 40
+        @setvar! cdAids 11000
+    elseif dex >= 25
+        @setvar! cdAids 12000
+    endif
+
+    if not timerexists preventOverheadSpamTimer
+        createtimer preventOverheadSpamTimer
+        settimer preventOverheadSpamTimer cdPreventOverheadSpam
+    endif
+
+    if not timerexists preventChivAbilitySpamTimer
+        createtimer preventChivAbilitySpamTimer
+        settimer preventChivAbilitySpamTimer cdPreventChivAbilitySpam
+    endif
+
+    if not timerexists aidsTimer
+        createtimer aidsTimer
+        settimer aidsTimer cdAids
+    endif
+
+    @setvar! myKillTarget 0 
+    @setvar! targetInRange 0 
+
+    if not varexist myPreviousKillTarget
+        @setvar myPreviousKillTarget 0     
+    endif
+
+    if warmode
+        # Preserve the manually selected target in war mode so combat buffs can run.
+        if lasttarget != 0 and find lasttarget ground -1 -1 myRangeCheckForTarget
+            @setvar! targetInRange 1
+        endif
+    else
+        @hotkey 'Target Closest Non-Friendly Monster'
+        wait minimumWaitForPing
+        if insysmsg "No one matching that was found"
+            if timer preventOverheadSpamTimer >= cdPreventOverheadSpam
+                overhead "found no one" 34
+                settimer preventOverheadSpamTimer 1
+            endif
+        else
+            @setvar! myKillTarget lasttarget 
+        endif    
+        
+        if not varexist autoAttack
+            @setvar! autoAttack 1
+        endif
+        
+        if myKillTarget != 0 and myPreviousKillTarget != myKillTarget
+            getlabel myKillTarget mobDesc
+            @setvar! myPreviousKillTarget myKillTarget
+        
+            if "(summoned" in mobDesc or "(bonded" in mobDesc or "(tame" in mobDesc
+                overhead "▼ Player pet - IGNORE ▼" 77 lasttarget
+                @setvar! autoAttack 0
+            else  
+                @setvar! autoAttack 1
+            endif    
+        endif
+        
+
+        
+        if myKillTarget = 0
+            // do nothing
+        elseif not find lasttarget ground -1 -1 myRangeCheckForTarget
+            if showTargetOverheadMessages = 1 and timer preventOverheadSpamTimer >= cdPreventOverheadSpam
+                overhead "● ▼ OUT OF RANGE ▼ ●" 88 lasttarget
+                settimer preventOverheadSpamTimer 1
+            endif
+            if find lasttarget ground -1 -1 8 and autoAttack = 1
+                attack lasttarget 
+            endif
+        elseif autoAttack = 1
+            @setvar! targetInRange 1
+            if showTargetOverheadMessages = 1 and timer preventOverheadSpamTimer >= cdPreventOverheadSpam
+                overhead "● ▼▼ HERE ▼▼ ●" 88 lasttarget    
+                settimer preventOverheadSpamTimer 1
+            endif
+            attack lasttarget 
+
+            # Purple Potion
+            if jaseowns_AutoExplodePot = 1 and timer jaseowns_AutoExplodePotTimer >= jaseowns_AutoExplodePotTimerCD and findtype 3853 self 0 as jaseowns_Pot
+                
+                dclick jaseowns_Pot
+
+                if findtype 3853 self 0 as jaseowns_Pot2
+                    getlabel jaseowns_Pot2 jaseowns_PotDesc    
+                    if "next" in jaseowns_PotDesc
+                        if "12 seconds" in jaseowns_PotDesc
+                            @setvar! jaseowns_AutoExplodePotTimerCD 12000
+                        elseif "13 seconds" in jaseowns_PotDesc
+                            @setvar! jaseowns_AutoExplodePotTimerCD 13000
+                        elseif "14 seconds" in jaseowns_PotDesc
+                            @setvar! jaseowns_AutoExplodePotTimerCD 14000
+                        elseif "15 seconds" in jaseowns_PotDesc
+                            @setvar! jaseowns_AutoExplodePotTimerCD 15000
+                        endif
+                        settimer jaseowns_AutoExplodePotTimer 0
+                        cooldown "Purple Pot" jaseowns_AutoExplodePotTimerCD
+                    endif
+                endif
+                
+                wft 500
+                target lasttarget
+            endif
+            
+
+            if jaseowns_UseAbility1 = 1 and timer jaseowns_UseAbility1Timer >= jaseowns_UseAbilityTimerCD
+                say "[WeaponAbility1"
+                getlabel backpack jaseowns_PingCheck 
+                if insysmsg "You do cannot perform that ability yet."
+                    settimer jaseowns_UseAbility1Timer 0
+                elseif insysmsg "You have not yet unlocked that weapon ability."
+                    @setvar! jaseowns_UseAbility1 0
+                else
+                    settimer jaseowns_UseAbility1Timer 0 
+                endif
+            endif 
+
+            if jaseowns_UseAbility2 = 1 and timer jaseowns_UseAbility2Timer >= jaseowns_UseAbilityTimerCD
+                say "[WeaponAbility2"
+                getlabel backpack jaseowns_PingCheck 
+                if insysmsg "You do cannot perform that ability yet."
+                    settimer jaseowns_UseAbility2Timer 0
+                elseif insysmsg "You have not yet unlocked that weapon ability."
+                    @setvar! jaseowns_UseAbility2 0
+                else
+                    settimer jaseowns_UseAbility2Timer 0 
+                endif
+            endif   
+            
+            if jaseowns_UseAbility3 = 1 and timer jaseowns_UseAbility3Timer >= jaseowns_UseAbilityTimerCD
+                say "[WeaponAbility3"
+                getlabel backpack jaseowns_PingCheck 
+                if insysmsg "You do cannot perform that ability yet."
+                    settimer jaseowns_UseAbility3Timer 0
+                elseif insysmsg "You have not yet unlocked that weapon ability."
+                    @setvar! jaseowns_UseAbility3 0
+                else
+                    settimer jaseowns_UseAbility3Timer 0 
+                endif
+            endif   
+
+            
+        endif
+    endif
+
+    # Eat food if we got it
+    if not findbuff "food" and findtype "tray" backpack as jood
+        dclick jood
+        wait minimumWaitForPing
+    endif
+
+    @setvar! needStrBuff 0
+    @setvar! needDexBuff 0
+    @setvar! needMagicBuff 0
+    @setvar! needHealPot 0
+    @setvar! needCurePot 0
+    @setvar! needRefreshPot 0
+
+    @setvar! drinkThosePots 0
+
+    if not timerexists curePotionAttemptTimer
+        createtimer curePotionAttemptTimer
+        settimer curePotionAttemptTimer curePotionRetryInterval
+    endif
+
+    if targetInRange = 1 
+       @setvar! drinkThosePots 1   
+    elseif warmode and drinkPotionsEvenIfInWarModeAndYouLoseHealth = 1 and hp < maxhp
+        @setvar! drinkThosePots 1   
+    endif
+
+    if automaticallyDrinkStrPot = 1 and drinkThosePots = 1 and not findbuff "Strength"
+        @setvar! needStrBuff 1
+    endif
+
+    if automaticallyDrinkAgiPot = 1 and drinkThosePots = 1 and not findbuff "Agility"
+        @setvar! needDexBuff 1 
+    endif
+
+    if automaticallyDrinkMagicPot = 1 and drinkThosePots = 1 and not findbuff "Magic Resist Potion"
+        @setvar! needMagicBuff 1 
+    endif
+
+    if automaticallyDrinkHealPot = 1 and hp <= hpCheckToTriggerHealPotion
+        @setvar! needHealPot 1 
+    endif
+
+    if automaticallyDrinkCurePot = 1 and poisoned and timer curePotionAttemptTimer >= curePotionRetryInterval
+        @setvar! needCurePot 1 
+    endif
+
+    if automaticallyDrinkRefreshPot = 1 and diffstam >= stamDiffCheckToTriggerRedPotion
+        @setvar! needRefreshPot 1 
+    endif
+
+    if needStrBuff = 1 and not findtype "White Potion" self
+        @setvar! needStrBuff 0
+    endif
+
+    if needDexBuff = 1 and not findtype "Blue Potion" self
+        @setvar! needDexBuff 0
+    endif
+
+    if needMagicBuff = 1 and not findtype "Black Potion" self
+        @setvar! needMagicBuff 0
+    endif
+
+    if needHealPot = 1 and not findtype "Yellow Potion" self
+        @setvar! needHealPot 0
+    elseif needHealPot = 1 and findtype "Yellow Potion" self as item
+        getlabel item healPotDesc
+        if "next usable" in healPotDesc
+            @setvar! needHealPot 0
+        else
+            @setvar! needHealPot 1
+        endif
+    endif
+
+    if needCurePot = 1 and not findtype "Orange Potion" self
+        @setvar! needCurePot 0
+    endif
+
+    if needRefreshPot = 1 and not findtype "Red Potion" self
+        @setvar! needRefreshPot 0
+    endif
+
+
+    if needStrBuff = 1 or needDexBuff = 1 or needMagicBuff = 1 or needHealPot = 1 or needCurePot = 1 or needRefreshPot = 1
+
+            # Cure poison before spending time on other potion actions.
+            if needCurePot = 1
+                if findtype "Orange Potion" self as jotion
+                    overhead "chug cure"
+                    dclick jotion
+                    settimer curePotionAttemptTimer 0
+                    wait minimumWaitForPing
+                else
+                    overhead "No Cure potion found!" 34
+                endif
+            endif
+
+            if needHealPot = 1
+                if findtype "Yellow Potion" self as jotion
+                    overhead "chug heal"
+                    dclick jotion
+                    wait minimumWaitForPing
+                    cooldown "Yellow Potion" 10000
+                else
+                    overhead "No Heal potion found!" 34
+                endif
+            endif
+            
+                        
+            if needDexBuff = 1
+                if findtype "Blue Potion" self as jotion
+                    overhead "chug"
+                    dclick jotion
+                    wait minimumWaitForPing
+                else
+                    overhead "No AGI potion found!" 34
+                endif
+            endif
+            
+            if automaticallyDrinkRefreshPot = 1 and diffstam >= stamDiffCheckToTriggerRedPotion
+                @setvar! needRefreshPot 1 
+            endif
+        
+            if needRefreshPot = 1
+                if findtype "Red Potion" self as jotion
+                    overhead "chug refresh"
+                    dclick jotion
+                    wait minimumWaitForPing
+                else
+                    overhead "No Refresh potion found!" 34
+                endif
+            endif
+        
+            if needStrBuff = 1
+                if findtype "White Potion" self as jotion
+                    overhead "chug"
+                    dclick jotion
+                    wait minimumWaitForPing
+                else
+                    overhead "No STR potion found!" 34
+                endif
+            endif
+            
+            if needMagicBuff = 1
+                if findtype "Black Potion" self as jotion
+                    overhead "chug"
+                    dclick jotion
+                    wait minimumWaitForPing
+                else
+                    overhead "No MR potion found!" 34
+                endif
+            endif
+
+    endif
+
+    #############
+    ### CODEX
+    #############
+    if skill "Chivalry" >= 50
+
+        # Read the live symbol count. A failed read is unknown, not zero.
+        @setvar! chivSymbols -1
+        @setvar! chivSymbolsRead 0
+        @setvar! cdCleanseByFire 31000
+        @setvar! cdCloseWounds 31000
+        @setvar! cdHolyLight 31000
+        @setvar! cdNobleSacrifice 31000
+        @setvar! chivRetryInterval 1000
+
+        if not timerexists nobleSacrificeTimer
+            createtimer nobleSacrificeTimer
+            settimer nobleSacrificeTimer cdNobleSacrifice
+        endif
+        if not timerexists cleanseByFireTimer
+            createtimer cleanseByFireTimer
+            settimer cleanseByFireTimer cdCleanseByFire
+        endif
+        if not timerexists closeWoundsTimer
+            createtimer closeWoundsTimer
+            settimer closeWoundsTimer cdCloseWounds
+        endif
+        if not timerexists holyLightTimer
+            createtimer holyLightTimer
+            settimer holyLightTimer cdHolyLight
+        endif
+        if not timerexists nobleSacrificeLockoutTimer
+            createtimer nobleSacrificeLockoutTimer
+            settimer nobleSacrificeLockoutTimer 5000
+        endif
+        if not timerexists chivRetryTimer
+            createtimer chivRetryTimer
+            settimer chivRetryTimer chivRetryInterval
+        endif
+        if not timerexists autoChiv142DivineFuryTimer
+            createtimer autoChiv142DivineFuryTimer
+            settimer autoChiv142DivineFuryTimer cdDivineFury
+        endif
+        if not timerexists autoChiv141EnemyOfOneTimer
+            createtimer autoChiv141EnemyOfOneTimer
+            settimer autoChiv141EnemyOfOneTimer cdEnemyOfOne
+        endif
+        if not timerexists autoChiv141ConsecrateWeaponTimer
+            createtimer autoChiv141ConsecrateWeaponTimer
+            settimer autoChiv141ConsecrateWeaponTimer cdConsecrateWeapon
+        endif
+        if not timerexists chivHotbarOpenTimer
+            createtimer chivHotbarOpenTimer
+            settimer chivHotbarOpenTimer 3000
+        endif
+
+        # Open the Chivalry hotbar periodically if the client has closed it.
+        if not gumpexists 1387930325 and timer chivHotbarOpenTimer >= 3000
+            say "[ChivalryHotbar"
+            settimer chivHotbarOpenTimer 0
+            waitforgump 1387930325 500
+        endif
+
+        # Match the whole current/max pair. Do not match just "12/" because that is also inside 5/12.
+        if gumpexists 1387930325
+            if ingump "12/12" 1387930325
+                @setvar! chivSymbols 12
+                @setvar! chivSymbolsRead 1
+            elseif ingump "11/12" 1387930325
+                @setvar! chivSymbols 11
+                @setvar! chivSymbolsRead 1
+            elseif ingump "10/12" 1387930325
+                @setvar! chivSymbols 10
+                @setvar! chivSymbolsRead 1
+            elseif ingump "9/12" 1387930325
+                @setvar! chivSymbols 9
+                @setvar! chivSymbolsRead 1
+            elseif ingump "8/12" 1387930325
+                @setvar! chivSymbols 8
+                @setvar! chivSymbolsRead 1
+            elseif ingump "7/12" 1387930325
+                @setvar! chivSymbols 7
+                @setvar! chivSymbolsRead 1
+            elseif ingump "6/12" 1387930325
+                @setvar! chivSymbols 6
+                @setvar! chivSymbolsRead 1
+            elseif ingump "5/12" 1387930325
+                @setvar! chivSymbols 5
+                @setvar! chivSymbolsRead 1
+            elseif ingump "4/12" 1387930325
+                @setvar! chivSymbols 4
+                @setvar! chivSymbolsRead 1
+            elseif ingump "3/12" 1387930325
+                @setvar! chivSymbols 3
+                @setvar! chivSymbolsRead 1
+            elseif ingump "2/12" 1387930325
+                @setvar! chivSymbols 2
+                @setvar! chivSymbolsRead 1
+            elseif ingump "1/12" 1387930325
+                @setvar! chivSymbols 1
+                @setvar! chivSymbolsRead 1
+            elseif ingump "0/12" 1387930325
+                @setvar! chivSymbols 0
+                @setvar! chivSymbolsRead 1
+            endif
+        endif
+
+        # Enter recovery after a low symbol bank or when health becomes dangerous.
+        # Keep this flag until Divine Fury is active and the emergency heal reserve is rebuilt.
+        if chivSymbolsRead = 1 and chivSymbols < 8
+            @setvar! chivRecoveryMode144 1
+        endif
+        if hp <= chivReserveHealthTrigger
+            @setvar! chivRecoveryMode144 1
+        endif
+
+        # Divine Fury always reserves five symbols for an emergency Holy Light.
+        @setvar! chivReserve 5
+        @setvar! chivDivineFurySymbolsRequired 9
+        @setvar! chivEnemyOfOneSymbolsRequired 8
+        @setvar! chivConsecrateSymbolsRequired 7
+        @setvar! chivCleanseSymbolsRequired 2
+        @setvar! chivCloseWoundsSymbolsRequired 3
+
+        # Calculate each Divine Fury gate separately so a blocked cast is visible in game.
+        @setvar! chivDfGateSkill 0
+        if useDivineFuryAutomatically = 1 and skill "Chivalry" >= 85
+            @setvar! chivDfGateSkill 1
+        endif
+        @setvar! chivDfGateTimer 0
+        if timer autoChiv142DivineFuryTimer >= cdDivineFury
+            @setvar! chivDfGateTimer 1
+        endif
+        @setvar! chivDfGateBuff 1
+        if findbuff "Divine Fury"
+            @setvar! chivDfGateBuff 0
+        endif
+        @setvar! chivDfGateRetry 0
+        if timer chivRetryTimer >= chivRetryInterval
+            @setvar! chivDfGateRetry 1
+        endif
+        @setvar! chivDfGateSymbols 0
+        if chivSymbolsRead = 1
+            if 8 < chivSymbols
+                @setvar! chivDfGateSymbols 1
+            endif
+        endif
+
+        @setvar! chivEnemyOfOneSymbolsReady 0
+        @setvar! chivConsecrateSymbolsReady 0
+        @setvar! chivCleanseSymbolsReady 0
+        @setvar! chivCloseWoundsSymbolsReady 0
+        if chivSymbolsRead = 1
+            if 1 < chivSymbols
+                @setvar! chivCleanseSymbolsReady 1
+            endif
+            if 2 < chivSymbols
+                @setvar! chivCloseWoundsSymbolsReady 1
+            endif
+        endif
+
+        # Only spend on an offensive buff when the remaining bank can cover the next DF refresh and five emergency symbols.
+        # The longer Divine Fury has been active, the more symbols must be held for its upcoming refresh.
+        @setvar! chivEnemyOfOneSymbolsReady 0
+        @setvar! chivConsecrateSymbolsReady 0
+        if chivSymbolsRead = 1 and findbuff "Divine Fury"
+            if timer autoChiv142DivineFuryTimer < 10000
+                if 7 < chivSymbols
+                    @setvar! chivEnemyOfOneSymbolsReady 1
+                endif
+                if 6 < chivSymbols
+                    @setvar! chivConsecrateSymbolsReady 1
+                endif
+            elseif timer autoChiv142DivineFuryTimer < 15000
+                if 8 < chivSymbols
+                    @setvar! chivEnemyOfOneSymbolsReady 1
+                endif
+                if 7 < chivSymbols
+                    @setvar! chivConsecrateSymbolsReady 1
+                endif
+            elseif timer autoChiv142DivineFuryTimer < 20000
+                if 9 < chivSymbols
+                    @setvar! chivEnemyOfOneSymbolsReady 1
+                endif
+                if 8 < chivSymbols
+                    @setvar! chivConsecrateSymbolsReady 1
+                endif
+            elseif timer autoChiv142DivineFuryTimer < 25000
+                if 10 < chivSymbols
+                    @setvar! chivEnemyOfOneSymbolsReady 1
+                endif
+                if 9 < chivSymbols
+                    @setvar! chivConsecrateSymbolsReady 1
+                endif
+            elseif timer autoChiv142DivineFuryTimer < 30000
+                if 11 < chivSymbols
+                    @setvar! chivEnemyOfOneSymbolsReady 1
+                endif
+                if 10 < chivSymbols
+                    @setvar! chivConsecrateSymbolsReady 1
+                endif
+            endif
+        endif
+
+        # Leave recovery only when an EoO spend can still fund the next DF refresh and five emergency symbols.
+        if chivRecoveryMode144 = 1 and hp > chivReserveHealthTrigger and chivEnemyOfOneSymbolsReady = 1
+            @setvar! chivRecoveryMode144 0
+            overhead "Chiv recovery complete" 88
+        endif
+
+        if not timerexists chivSymbolReadoutTimer
+            createtimer chivSymbolReadoutTimer
+            settimer chivSymbolReadoutTimer chivSymbolReadoutInterval
+        endif
+        if showChivSymbolReadout = 1 and timer chivSymbolReadoutTimer >= chivSymbolReadoutInterval
+            if chivSymbolsRead = 1
+                overhead "Chiv symbols: {{chivSymbols}}/12" 88
+            else
+                overhead "Chiv hotbar unreadable" 34
+            endif
+            overhead "DF gates U{{chivDfGateSkill}} T{{chivDfGateTimer}} B{{chivDfGateBuff}} R{{chivDfGateRetry}} S{{chivDfGateSymbols}} Need{{chivDivineFurySymbolsRequired}}" 88
+            overhead "Chiv recovery: {{chivRecoveryMode144}}" 88
+            settimer chivSymbolReadoutTimer 0
+        endif
+
+        # Emergency self-heal has priority and does not start a bandage just before Noble Sacrifice.
+        if hp <= lowHealthTriggerForNobleSacrifice and skill "Chivalry" >= 80 and chivSymbolsRead = 1
+            if timer nobleSacrificeTimer >= cdNobleSacrifice and timer chivRetryTimer >= chivRetryInterval and 3 < chivSymbols
+                if showChivUsageAsOverhead = 1
+                    overhead "Noble Sacrifice" showChivUsageAsOverheadColor
+                endif
+                if showChivUsageAsSystemMessage = 1
+                    sysmsg "Noble Sacrifice" showChivUsageAsSystemMessageColor
+                endif
+                yell "[NobleSacrifice"
+                wft 500
+                hotkey "Target Self"
+                wait 200
+                settimer chivRetryTimer 0
+                if insysmsg "Holy symbols remaining:"
+                    settimer nobleSacrificeTimer 0
+                    settimer preventChivAbilitySpamTimer 0
+                    settimer nobleSacrificeLockoutTimer 0
+                    @setvar! chivRecoveryMode144 1
+                    cooldown NobleSacrifice cdNobleSacrifice
+                endif
+            endif
+        endif
+
+        # Holy Light is allowed during a bandage only for an extreme emergency.
+        if useHolyLightAutomatically = 1 and hp <= hpTriggerForHolyLight and skill "Chivalry" >= 95 and chivSymbolsRead = 1
+            @setvar! allowHolyLight 1
+            if needHealPot = 1 and hp > 20
+                @setvar! allowHolyLight 0
+            elseif needCurePot = 1 and hp > 20
+                @setvar! allowHolyLight 0
+            endif
+            # Noble Sacrifice prevents healing for five seconds, not its full cooldown.
+            if timer nobleSacrificeLockoutTimer < 5000 and hp > 20
+                @setvar! allowHolyLight 0
+            endif
+            if allowHolyLight = 1 and timer holyLightTimer >= cdHolyLight and timer chivRetryTimer >= chivRetryInterval and 4 < chivSymbols
+                if showChivUsageAsOverhead = 1
+                    overhead "Holy Light" showChivUsageAsOverheadColor
+                endif
+                yell "[HolyLight"
+                wait 200
+                settimer chivRetryTimer 0
+                if insysmsg "Holy symbols remaining:"
+                    settimer holyLightTimer 0
+                    settimer preventChivAbilitySpamTimer 0
+                    @setvar! chivRecoveryMode144 1
+                    cooldown HolyLight cdHolyLight
+                endif
+            endif
+        endif
+
+        # Cleanse by Fire prepares melee hits to cure poison. It is not an instant potion-style cure.
+        if poisoned and skill "Chivalry" >= 60 and chivSymbolsRead = 1
+            if useCleanseByFireAutomatically = 1 and timer cleanseByFireTimer >= cdCleanseByFire and timer chivRetryTimer >= chivRetryInterval and chivCleanseSymbolsReady = 1
+                if showChivUsageAsOverhead = 1
+                    overhead "Cleanse by Fire" showChivUsageAsOverheadColor
+                endif
+                yell "[CleanseByFire"
+                wait 200
+                settimer chivRetryTimer 0
+                if insysmsg "Holy symbols remaining:"
+                    settimer cleanseByFireTimer 0
+                    settimer preventChivAbilitySpamTimer 0
+                    cooldown CleanseByFire cdCleanseByFire
+                endif
+            endif
+        endif
+
+        # Close Wounds reduces bleed and disease damage while its buff is active.
+        if findbuff "bleed" or findbuff "disease"
+            if skill "Chivalry" >= 70 and chivSymbolsRead = 1
+                if useCloseWoundsAutomatically = 1 and timer closeWoundsTimer >= cdCloseWounds and timer chivRetryTimer >= chivRetryInterval and chivCloseWoundsSymbolsReady = 1
+                    if showChivUsageAsOverhead = 1
+                        overhead "Close Wounds" showChivUsageAsOverheadColor
+                    endif
+                    yell "[CloseWounds"
+                    wait 200
+                    settimer chivRetryTimer 0
+                    if insysmsg "Holy symbols remaining:"
+                        settimer closeWoundsTimer 0
+                        settimer preventChivAbilitySpamTimer 0
+                        cooldown CloseWounds cdCloseWounds
+                    endif
+                endif
+            endif
+        endif
+
+        # Cast Divine Fury directly using the original script's proven yell command.
+        # The script does not depend on the native Auto-Renew checkbox.
+        if useDivineFuryAutomatically = 1 and skill "Chivalry" >= 85 and chivSymbolsRead = 1
+            if timer autoChiv142DivineFuryTimer >= cdDivineFury and not findbuff "Divine Fury" and timer chivRetryTimer >= chivRetryInterval and chivDfGateSymbols = 1
+                if showChivUsageAsOverhead = 1
+                    overhead "Divine Fury" showChivUsageAsOverheadColor
+                endif
+                yell "[DivineFury"
+                wait 200
+                settimer chivRetryTimer 0
+                if insysmsg "Holy symbols remaining:"
+                    settimer autoChiv142DivineFuryTimer 0
+                    settimer preventChivAbilitySpamTimer 0
+                    cooldown DivineFury cdDivineFury
+                    overhead "Divine Fury cast confirmed" 88
+                else
+                    overhead "Divine Fury cast not confirmed" 34
+                endif
+            endif
+        endif
+
+        # Offensive damage buffs are disabled during recovery.
+        # EoO is preferred. CW is only an alternative when EoO automation is disabled by the user.
+        @setvar! chivDivineFuryWindow 0
+        if findbuff "Divine Fury" and timer autoChiv142DivineFuryTimer < 30000
+            @setvar! chivDivineFuryWindow 1
+        endif
+
+        if chivRecoveryMode144 = 0 and chivDivineFuryWindow = 1 and chivSymbolsRead = 1 and timer chivRetryTimer >= chivRetryInterval
+            if useEnemyOfOneAutomatically = 1 and skill "Chivalry" >= 75 and timer autoChiv141EnemyOfOneTimer >= cdEnemyOfOne and not findbuff "Enemy of One" and not findbuff "Consecrate Weapon" and chivEnemyOfOneSymbolsReady = 1
+                if showChivUsageAsOverhead = 1
+                    overhead "Enemy of One" showChivUsageAsOverheadColor
+                endif
+                if showChivUsageAsSystemMessage = 1
+                    sysmsg "Enemy of One" showChivUsageAsSystemMessageColor
+                endif
+                yell "[EnemyofOne"
+                wait 200
+                settimer chivRetryTimer 0
+                if insysmsg "Holy symbols remaining:"
+                    settimer autoChiv141EnemyOfOneTimer 0
+                    settimer preventChivAbilitySpamTimer 0
+                    cooldown EnemyofOne cdEnemyOfOne
+                else
+                    overhead "Enemy of One cast not confirmed" 34
+                endif
+            elseif useEnemyOfOneAutomatically = 0 and useConsecrateWeaponAutomatically = 1 and skill "Chivalry" >= 65 and timer autoChiv141ConsecrateWeaponTimer >= cdConsecrateWeapon and not findbuff "Consecrate Weapon" and not findbuff "Enemy of One" and chivConsecrateSymbolsReady = 1
+                if showChivUsageAsOverhead = 1
+                    overhead "Consecrate Weapon" showChivUsageAsOverheadColor
+                endif
+                if showChivUsageAsSystemMessage = 1
+                    sysmsg "Consecrate Weapon" showChivUsageAsSystemMessageColor
+                endif
+                yell "[ConsecrateWeapon"
+                wait 200
+                settimer chivRetryTimer 0
+                if insysmsg "Holy symbols remaining:"
+                    settimer autoChiv141ConsecrateWeaponTimer 0
+                    settimer preventChivAbilitySpamTimer 0
+                    cooldown ConsecrateWeapon cdConsecrateWeapon
+                else
+                    overhead "Consecrate Weapon cast not confirmed" 34
+                endif
+            endif
+        endif
+    endif
+
+    if skill "Healing" > 0
+            
+        @setvar! cdAids 15000
+        if dex >= 100
+            @setvar! cdAids 6500
+        elseif dex >= 85
+            @setvar! cdAids 8000
+        elseif dex >= 70
+            @setvar! cdAids 9000
+        elseif dex >= 55
+            @setvar! cdAids 10000
+        elseif dex >= 40
+            @setvar! cdAids 11000
+        elseif dex >= 25
+            @setvar! cdAids 12000
+        endif
+
+        if not timerexists aidsTimer
+            createtimer aidsTimer
+            settimer aidsTimer cdAids
+        endif
+
+        if findtype "clean bandage%s%" backpack
+            # Normal healing: only bandage a meaningful health deficit, only when the aid cooldown is ready,
+            # and not immediately after deciding to drink a heal potion.
+            if not bandaging and timer aidsTimer >= cdAids and needHealPot = 0 and diffhits >= minimumHealthMissingForBandage
+                hotkey 'Bandage Self'
+                settimer aidsTimer 0
+            elseif not bandaging and timer aidsTimer >= cdAids and needCurePot = 0 and poisoned
+                hotkey 'Bandage Self'
+                settimer aidsTimer 0
+            elseif not bandaging and timer aidsTimer >= cdAids and needHealPot = 0 and needCurePot = 0 and findbuff "bleed"
+                hotkey 'Bandage Self'
+                settimer aidsTimer 0
+            elseif not bandaging and timer aidsTimer >= cdAids and needHealPot = 0 and needCurePot = 0 and findbuff "disease"
+                hotkey 'Bandage Self'
+                settimer aidsTimer 0
+            endif
+        else
+            overhead "No bandages" 34
+        endif
+    endif
+
+    wait 200
+endwhile
+
+while dead 
+    overhead "Rip" 34
+    if gumpexists 2957810225
+        gumpresponse 1 2957810225
+        break
+    endif        
+    wait 500
+endwhile
+
+replay
