@@ -1,0 +1,29 @@
+// Drop-off script: move loot into your loot chest, then restock supplies
+// Run at home, standing next to both chests. Press once.
+// Needs the one-time setup in NOTES.md (Organizer 1 and Restock 1 in Razor's Agents tab).
+
+// Step 1: Organizer 1 moves every item type on its list into its hot bag (your loot chest)
+organizer 1
+// 1 second to let the agent start is my own guess
+wait 1000
+// queued is true while an organizer or restock agent is still moving items
+while queued
+  wait 500
+endwhile
+overhead 'Loot moved'
+
+// Step 2: Restock 1 tops up bandages and other supplies from your supply chest
+// The first run asks you to target the supply chest and remembers it after that
+if not varexists 'supplychest'
+  overhead 'Target your supply chest'
+  setvar 'supplychest'
+endif
+restock 1
+// Restock asks which container to pull from; answer with the saved supply chest
+waitfortarget 3000
+target 'supplychest'
+wait 1000
+while queued
+  wait 500
+endwhile
+overhead 'Restocked'

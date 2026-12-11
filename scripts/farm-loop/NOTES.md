@@ -24,8 +24,44 @@ Not confirmed, test in game:
 2. Run `travel-home.razor`. Does Razor's `say` trigger the command the same way?
 3. Run `travel-next-spot.razor` three times. Does it go farm1, farm2, farm3, then back to farm1?
 
-## Later pieces (not started)
+## Script 2: drop-off (built, not tested in game)
 
-- Drop off loot at home
-- Restock (bandages, holy symbols, recall scrolls as runebook charges)
-- Farm at the spot. Known limits: Outlands disables Target Closest and Autoloot (FAQ).
+`drop-off.razor` moves loot into a chest, then tops up supplies from another chest. It uses two
+Razor agents instead of moving items one by one:
+
+- Organizer agent: "moves items from one container to another"; set its list with "Add (Target)"
+  and its destination with "Set Hot Bag". Source: https://www.razorce.com/help/agents/
+- Restock agent: drags items from a container into your backpack up to a set amount (33 wanted
+  and 10 carried means it moves 23). "Restock Now" then asks you to target the container to pull
+  from. Source: https://www.razorce.com/help/agents/
+- Script commands `organizer 1`, `restock 1` and the `queued` check ("whether a queue (restock,
+  organizer, etc.) is active"). Sources: https://www.razorce.com/guide/commands/ and
+  https://www.razorce.com/guide/expressions/
+- `varexists`, `setvar` and using a variable name in quotes in place of a serial.
+  Sources: https://www.razorce.com/guide/expressions/ and https://www.razorce.com/guide/variables/
+- Outlands' list of disabled Razor features (Target Closest, Target Share, Auto Bandage, Autoloot,
+  Health Checks, InJournal checks) doesn't include the Organizer or Restock agents.
+  Source: https://wiki.uooutlands.com/Faq
+
+One-time setup in Razor's Agents tab:
+1. Organizer 1: "Add (Target)" one of each loot type you want stored (gold, gems, and so on),
+   then "Set Hot Bag" on your loot chest.
+2. Restock 1: "Add (Target)" a bandage and set the amount to carry; do the same for Holy Symbols
+   and anything else you want topped up. Leave its hot bag empty so items go to your backpack.
+
+Not confirmed, test in game:
+1. Does Organizer take the items from your backpack? The help page says only "from one container
+   to another".
+2. Does `target 'supplychest'` answer Restock's target cursor? Variables work in place of serials
+   for `dclick`; using one with `target` is my reading of the guide.
+3. Does `queued` stay true until each agent finishes?
+
+Left out for now:
+- Recall scrolls as runebook charges. I haven't found a source for how to load them into a book
+  on Outlands, so the script doesn't try.
+
+## Script 1: farm run (not started)
+
+Recall to the next farm rune, fight, recall home when nearly full, low on bandages or hurt.
+Open problem: Outlands disables Target Closest (FAQ), and I haven't found a documented way yet
+for a script to pick the next monster.
