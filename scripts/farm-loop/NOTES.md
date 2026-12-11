@@ -142,3 +142,22 @@ Unconfirmed in drop-off.razor:
 - Not found in any source: the names of quality tiers, or how to set the recycler's keep
   rules by quality. Sir decides which tiers to keep.
 - Scripting the crafting-tool or recycler menu needs gump and button numbers nobody has yet.
+
+
+## Sir's breakdown: Jaseowns "Item Recycle while Farming" (run in game, 2026-12-11)
+
+Sir runs this while out farming. Tested patterns it shows:
+- keep rules are flags at the top (jase_save_*): Sir keeps supremely, exceedingly (accuracy);
+  vanquishing, power, force (damage); greater and lesser slaying; invulnerability, fortification
+  (protection); exceptional; aspect items are never recycled.
+- keepers go to a pouch in the backpack (hue 38 first, else hue 0), or the backpack if none.
+- breakdown: double-click a crafting tool (types 4032|3997|7864|4148|4136), `waitforgump 949095101`,
+  `gumpresponse 3 949095101`, `wft 500`, `target item`; `gumpclose 949095101` at the end.
+- essence: `findtype 12686 backpack 2609`, `dclick`, `wft 500`, `target self` (Sir has this off).
+- at the end it plays scripts listed in `jaseowns_PreviousScript` with `hotkey`, and Razor's
+  `hotkey 'Play Script: <folder>\<name>'` starts another script.
+
+drop-off.razor now moves keepers from that pouch to the backpack (same pouch rule, same type
+numbers) before the vault step, and can use essence on yourself (off by default).
+Unconfirmed: whether the vault's "Add All in Backpack" would have reached inside the pouch anyway;
+whether a plain hue-0 pouch could be a trapped pouch rather than the loot pouch.
