@@ -8,9 +8,11 @@
 //  - What each piece of furniture does: the Outlands wiki (see NOTES.md).
 
 // ---- One-time setup ----
-// Keepers: the bag your recycle script saves keepers into (see NOTES.md, "keeper bag").
+// Keepers: the container your recycle script saves keepers into. For you that's the trapped
+// pouch inside your regular pouch. Target that exact pouch once; the script never looks for
+// pouches by colour, so your escape pouches are left alone.
 if not varexists 'keeperbag'
-  overhead 'Target your keeper bag'
+  overhead 'Target your keeper pouch'
   setvar 'keeperbag'
 endif
 
@@ -22,7 +24,7 @@ else
   overhead 'No repair bench in reach' 34
 endif
 
-// 2. Move keepers out of the keeper bag into the main backpack.
+// 2. Move keepers out of the keeper pouch into the main backpack (lifting only, never opening it).
 while findtype 31017|31019|31021|31023|31025|31027|31029|31031|31033|31035|31037|31038|31041|31043|31045|31047|31049|31051|31053|31055|3909|3911|3913|3915|3917|3934|3937|5046|5049|5115|5119|5182|5185|5187|30988|31128|31190|3568|3713|3721|3932|5040|5044|5112|5127|5177|5179|5181|30991|30999|31000|31001|31014|31178|31180|31182|31172|31169|3719|3922|3938|5121|5123|5125|30989|30992|30996|30997|30998|31176|31188|3920|5042|5117|30990|30993|30994|30995|31184|31186|22187|31141|31142 keeperbag as item
   lift item
   drop backpack -1 -1 -1

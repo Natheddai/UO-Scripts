@@ -187,3 +187,17 @@ resupply, Chivalry gate back). Its loadout reset, used here as evidence:
   `gumpclose 3232825965`, then `menu shelf 1`
 - Magic Item Recycler: found as "ornate elven chest|magic item recycler", gump 4045111101
 - It has no Magic Item Vault step, so the vault's menu position is still unknown.
+
+
+### Update: Sir's keeper pouch (2026-12-11)
+Sir: the recycle script puts saved items "in a trapped pouch, inside my regular pouch". It finds
+it with `findtype "pouch" backpack 38`, so that search does reach nested containers.
+- `[Pouch` (https://wiki.uooutlands.com/Commands): "Will search for a random trapped pouch in the
+  player's backpack and trigger it". The wiki doesn't say whether pouches inside other pouches
+  count. If they do, the keeper pouch can be the one picked. What triggering does to the items
+  inside is unconfirmed.
+- Patch notes Jan 26/27 (https://uooutlands.com/news/patch-january-26-27/): trapped pouches no
+  longer damage their owner but still break paralyze.
+- drop-off.razor now reads keepers from the one pouch Sir targets (`keeperbag`), never by hue.
+- Unconfirmed: whether lifting items out of a trapped pouch without opening it works, and whether
+  the client still lists its items after a relog (opening it would trigger it).
