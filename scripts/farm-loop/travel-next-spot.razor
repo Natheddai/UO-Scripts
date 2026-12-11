@@ -1,0 +1,23 @@
+// Farm loop, piece 1b: recall to the next farm spot, rotating through three runes
+// Needs: runes named farm1, farm2 and farm3 in a runebook in your backpack, plus charges.
+// Each press goes to the next spot: farm1, farm2, farm3, then farm1 again.
+// The list 'trips' only counts presses. To check in game: whether the list survives between runs.
+if not listexists 'trips'
+  createlist 'trips'
+endif
+if list 'trips' >= 3
+  clearlist 'trips'
+endif
+pushlist 'trips' 'x'
+if list 'trips' = 1
+  overhead 'Going to farm1'
+  say '[RecallCharge farm1'
+elseif list 'trips' = 2
+  overhead 'Going to farm2'
+  say '[RecallCharge farm2'
+else
+  overhead 'Going to farm3'
+  say '[RecallCharge farm3'
+endif
+// 5 seconds for the recall to finish is my own guess, not a figure from a source
+wait 5000
