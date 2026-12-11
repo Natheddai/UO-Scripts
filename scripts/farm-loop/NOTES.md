@@ -171,7 +171,7 @@ whether a plain hue-0 pouch could be a trapped pouch rather than the loot pouch.
   pouch. With trapped hue-38 pouches in the pack, keepers land in an escape pouch (Sir thinks
   they go "in a trapped pouch inside my plain pouch"). A later `[pouch` could use that pouch.
   What happens to a trapped pouch's contents when it's used is unconfirmed.
-- Suggested fix (Sir's call, in their script): replace its pouch-finding block with one line,
+- Dropped (Sir keeps valuables in a trapped pouch on purpose, as protection from reds and thieves). Old suggestion: replace its pouch-finding block with one line,
   `@setvar! itemsGoInHere keeperbag`, after setting `keeperbag` once with `setvar 'keeperbag'`
   on a plain bag. Lord Glacier's script also keeps loot in a separate bag, not a pouch.
 - drop-off.razor no longer looks for pouches. It reads keepers from `keeperbag` only.
