@@ -121,3 +121,24 @@ Unconfirmed in drop-off.razor:
 - whether Sir is a Co-Owner of the guild house (the vault needs it; the safe needs Friend)
 - whether 1.5 s is long enough between steps
 - what shelf restock takes from the backpack (only shelf supplies, or loot too)
+
+
+## Breaking down magic items and essence (sources, 2026-12-11)
+
+- Recycling (https://wiki.uooutlands.com/Recycling, edited 29 Jun 2026): any crafting tool,
+  no skill needed. Double-click the tool, recycling menu at the bottom left. Modes include
+  single item, Recycle All, Recycle All Magical and Recycle Entire Backpack; the last three
+  "could destroy useful gear". Items must be fully repaired. "Better quality magical items
+  yield more essence." No tier names are given.
+- Arcane Essence (https://wiki.uooutlands.com/Arcane_Essence, edited 8 May 2026): from
+  recycling identified magic items; "Arcane Essence will appear in your backpack". Recharges
+  Aspect Gear and buys Echoes. Nothing on banking it.
+- Bank Deposit Safe takes only gold, checks, doubloons and Prevalia coins, so it won't take essence.
+- Magic Item Recycler (https://wiki.uooutlands.com/Magic_Item_Recycler, edited 7 Sep 2024):
+  house furniture. Shift-click "Add All in Backpack"; items marked green get recycled, red
+  are kept; it can identify with stored wand charges; "Begin Recycle" is a menu button.
+  BEAR guide (https://sites.google.com/view/bearguild/guides/newplayer-guides/your-post-dungeon-recycler-routine)
+  uses "Add All Unidentified Items From Backpack", which "only takes magic items that you aren't using".
+- Not found in any source: the names of quality tiers, or how to set the recycler's keep
+  rules by quality. Sir decides which tiers to keep.
+- Scripting the crafting-tool or recycler menu needs gump and button numbers nobody has yet.
