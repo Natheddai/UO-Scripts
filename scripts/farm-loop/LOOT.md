@@ -68,8 +68,9 @@ seen yet; they would list more item names.
 
 ## Open: Sir decides
 
-1. **Arcane Essence**: keep it on the character to recharge Aspect gear, or send it to the bank?
-   The safe won't take it; the Distribution Chest will.
+1. **Arcane Essence**: bank it (Sir, 11 Dec) through the Distribution Chest; the safe won't take it.
+   Essence lands in the backpack, not the loot bag (Arcane Essence wiki), so stage 7 also moves
+   essence (12686, hue 2609) from the backpack.
 2. **Plain (non-magic) weapons and armor** that end up in the pack: drop them, or bank them?
    The wiki doesn't say whether shelf restock takes them.
 3. ~~Reagents and spell scrolls~~: settled, Sir doesn't keep them. Arcane Scrolls
