@@ -201,3 +201,5 @@ it with `findtype "pouch" backpack 38`, so that search does reach nested contain
 - drop-off.razor now reads keepers from the one pouch Sir targets (`keeperbag`), never by hue.
 - Unconfirmed: whether lifting items out of a trapped pouch without opening it works, and whether
   the client still lists its items after a relog (opening it would trigger it).
+- Sir (2026-12-11): yes, `[pouch` has popped the keeper pouch. So pouches inside other pouches
+  do count for `[Pouch`. What happens to the keepers when it pops is still to confirm with Sir.
