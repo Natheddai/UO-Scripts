@@ -1,9 +1,11 @@
 # What goes where: loot sorting for the farm loop
 
-Draft for Sir to confirm or correct. Nothing in the scripts changes until Sir confirms.
-
-Sir confirmed (11 Dec 2026): the bank takes whatever is left in the loot bag. Sir doesn't keep
-spell scrolls or reagents.
+**Confirmed by Sir, 11 Dec 2026.** Sir's answers:
+- The bank takes whatever is left in the loot bag.
+- Spell scrolls and reagents: not kept.
+- Arcane Scrolls: bank.
+- Arcane Essence: bank.
+- Plain (non-magic) weapons and armor: never pick them up; if one is picked up, drop it.
 
 ## The idea: the bank is the last stop
 
@@ -26,7 +28,7 @@ keeper pouch and the supplies.
 | 4 | Guild house | Magic Item Vault | The keepers: identified, repaired, undyed magic weapons, armor, shields, spellbooks, instruments |
 | 5 | Guild house | Bank Deposit Safe | Gold, bank checks, doubloons, Prevalia coins |
 | 6 | Guild house | Storage shelf restock + resupply | Supplies: bandages, potions, arrows and bolts |
-| - | Anywhere | Not kept (Sir) | Reagents and spell scrolls from corpses: leave them or drop them, never bank them |
+| - | Anywhere | Not kept (Sir) | Reagents and spell scrolls; plain (non-magic) weapons and armor. Not picked up; if picked up, dropped, never banked |
 | 7 | Guild house | Distribution Chest, "Always Send Items to Bank" | Everything left in the loot bag (list below) |
 
 Sources: Magic Item Vault, Bank Deposit Safe, Storage Shelf and Distribution Chest pages on
@@ -66,13 +68,12 @@ Also seen on Sir's Distribution Chest menu (page 1 of 4 of "Item Types to Split"
 Essence, Arcane Scroll, Arcane Rune, Aspect Items, Colonial Mark, Doubloons. Pages 2 to 4 not
 seen yet; they would list more item names.
 
-## Open: Sir decides
+## Sir's decisions
 
 1. **Arcane Essence**: bank it (Sir, 11 Dec) through the Distribution Chest; the safe won't take it.
    Essence lands in the backpack, not the loot bag (Arcane Essence wiki), so stage 7 also moves
    essence (12686, hue 2609) from the backpack.
-2. **Plain (non-magic) weapons and armor** that end up in the pack: drop them, or bank them?
-   The wiki doesn't say whether shelf restock takes them.
+2. **Plain (non-magic) weapons and armor**: never picked up; if one is, drop it (Sir, 11 Dec).
 3. ~~Reagents and spell scrolls~~: settled, Sir doesn't keep them. Arcane Scrolls
    go to the bank (Sir, 11 Dec).
 4. **Resources** (ingots, boards, leather, feathers): bank by default (Sir: bank the rest). A
