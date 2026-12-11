@@ -72,12 +72,12 @@ seen yet; they would list more item names.
    The safe won't take it; the Distribution Chest will.
 2. **Plain (non-magic) weapons and armor** that end up in the pack: drop them, or bank them?
    The wiki doesn't say whether shelf restock takes them.
-3. ~~Reagents and spell scrolls~~: settled, Sir doesn't keep them. Open: do Arcane Scrolls
-   (an Inscription material, special loot) count as scrolls to drop, or go to the bank?
-4. **Resources** (ingots, boards, leather, feathers): the guild house could use a Resource
-   Stockpile (Owners and Co-Owners only, https://wiki.uooutlands.com/Resource_Stockpile,
-   edited 6 Jun 2023). Lord Glacier's script sends gems there too. Bank or stockpile?
-5. **Colonial Marks**: I found no wiki page saying what they're for. Bank by default.
+3. ~~Reagents and spell scrolls~~: settled, Sir doesn't keep them. Arcane Scrolls
+   go to the bank (Sir, 11 Dec).
+4. **Resources** (ingots, boards, leather, feathers): bank by default (Sir: bank the rest). A
+   Resource Stockpile is an option (Owners and Co-Owners only, https://wiki.uooutlands.com/Resource_Stockpile,
+   edited 6 Jun 2023). Lord Glacier's script sends gems there too.
+5. **Colonial Marks**: bank (Sir: bank the rest). No wiki page found on what they're for.
 
 ## Unconfirmed
 
