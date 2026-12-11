@@ -1,0 +1,7 @@
+// Drink a cure potion, but only if you are poisoned
+// Press when you want to cure; it does nothing otherwise.
+if not poisoned
+  overhead 'Not poisoned'
+  stop
+endif
+potion 'cure'

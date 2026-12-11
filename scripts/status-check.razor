@@ -1,0 +1,14 @@
+// Status check
+// Press once to see warnings over your head. Only you see overhead text.
+if poisoned
+  overhead 'Poisoned!'
+endif
+if diffhits > 30
+  overhead 'Hurt: heal soon'
+endif
+if diffweight < 10
+  overhead 'Nearly overweight'
+endif
+if count 'bandage' < 10
+  overhead 'Low on bandages'
+endif

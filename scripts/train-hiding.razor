@@ -1,0 +1,11 @@
+// Skill training loop: Hiding
+// Unattended macroing to gain skill (skills tab) is allowed on Outlands (shard rules, section 2).
+// Change the goal below. Outlands FAQ: skills only go up to 70.0 in the New Player Dungeon and on Shelter Island.
+if skill 'hiding' >= 100
+  overhead 'Hiding has reached the goal'
+  stop
+endif
+skill 'hiding'
+// 11 seconds between tries is my own choice, not a figure from a source
+wait 11000
+loop
