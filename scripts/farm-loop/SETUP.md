@@ -25,24 +25,26 @@ Source: razorce.com/help/hotkeys.
 3. The vault step is switched off. Shift-click the vault (or open its context menu) and count which
    line "Add All in Backpack" is, starting from 0 at the top. Tell me the number and I'll switch it on.
 
-## 4. Red alert
-Your dexxer has no Tracking, so use Razor's own option instead of the tracking alert:
-Options tab, tick "Show Incoming People/Creatures". Razor's guide says it "will show the names of
-players and creatures as they enter your screen", and to turn off the client's matching setting
-so names don't show twice (razorce.com/help/options). Names show in their notoriety colour,
-so watch for red ones and recall yourself.
+## 4. Red escape (auto recall)
+Your dexxer has no Tracking, so the red check uses Lord Glacier's method: Razor's
+'Next Murderer Player Target' hotkey, once a second.
+1. Open your dexxer script in Razor and paste the whole of `red-escape-block.razor` near the top,
+   after its setup lines and before the fighting part. It runs on every pass, because your script
+   ends with `replay`.
+2. Test it with a friend nearby first if you can, or watch for "[ RED ALERT ]" over your head.
+   It cancels your target, turns off war mode, recalls to `home` and stops the script.
+3. Extra, optional: Razor's Options tab has "Show Incoming People/Creatures", which "will show the
+   names of players and creatures as they enter your screen" (razorce.com/help/options).
 
 ### Tracking alert (only for a character with Tracking)
-This part is a Razor setting, not a script. Lord Glacier's Dexxer Auto Pilot recommends it:
 1. Razor, Display/Counters tab, Overhead Messages: tick Enabled.
 2. Search Text `Now tracking`, click Add, message `RED ALERT: {3}`.
-   `{3}` is the third word of the server's message, which Glacier's script uses for the player's name.
 3. A second one: Search Text `Distance to destination`, message `{4} TILES AWAY!`.
-4. Press `tracking-on` once when you arrive at a farm spot. When the alert shows, press recall yourself.
-Razor's own guide covers Search Text, `{msg}` and the `{1}`, `{2}` word slots (razorce.com/help/displaycounters).
-Glacier also gives hues (335 and 253); Razor's guide doesn't document a hue setting, so use one if you see it.
+4. Press `tracking-on` once when you arrive at a farm spot.
+Razor's guide covers Search Text, `{msg}` and the `{1}`, `{2}` word slots (razorce.com/help/displaycounters).
 
-## Why the alert doesn't recall for you
+## The rule to know about
 Outlands rule 3.3 bans "reacting to in-game events through scripts or bots" and rule 3.4 says data must be
-"acted upon manually by the player" (uooutlands.com/?p=1609). A recall that fires when a player appears
-would be the script reacting; a warning you act on is not.
+"acted upon manually by the player" (uooutlands.com/?p=1609). The red escape is a script reacting to an
+in-game event. Many public Outlands scripts do the same (Lord Glacier's, Jaseowns'), but the written rule
+is the risk, and it's yours to weigh.

@@ -1,0 +1,34 @@
+// Red escape: recall home when a red (murderer) player is in range.
+// This is a block to paste into your dexxer script, not a script to run alone: your dexxer script
+// ends with replay, so it runs over and over, and this block runs once on each pass.
+// Paste it near the top, after the script's own setup lines and before the fighting part.
+//
+// Detection is copied from Lord Glacier's Dexxer Auto Pilot 2.2.5 ("PK radar", for characters
+// without Tracking): every second it presses Razor's 'Next Murderer Player Target' hotkey,
+// and if the server does not answer "No one matching that was found", a red is in range.
+// Glacier's notes put that range at about 12 tiles.
+// Glacier then cancels any target and turns off war mode before recalling; this block does the same,
+// then recalls with a runebook charge to the rune named home.
+// Untested in game. Outlands rule 3.3 bans "reacting to in-game events through scripts or bots";
+// this block does exactly that, which Sir chose knowing the rule.
+if not timerexists 'redcheck'
+  createtimer 'redcheck'
+  settimer 'redcheck' 0
+endif
+if timer 'redcheck' > 1000
+  settimer 'redcheck' 0
+  clearsysmsg
+  hotkey 'Next Murderer Player Target'
+  wait 250
+  if not insysmsg "No one matching that was found"
+    overhead '[ RED ALERT ]' 37
+    if targetexists
+      hotkey 'Cancel Current Target'
+    endif
+    hotkey 'Toggle Peace Only'
+    say '[RecallCharge home'
+    // 5 seconds for the recall is my guess, as in travel-home
+    wait 5000
+    stop
+  endif
+endif
