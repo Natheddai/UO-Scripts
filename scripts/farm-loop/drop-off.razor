@@ -27,6 +27,15 @@ if useEssence = 1 and findtype 12686 backpack 2609 as essence
 endif
 
 // 5. Gold into your bank box.
+// Vault: put weapons and armor away (recorded by Sir: context menu 0, then target self).
+if not varexist vault
+  overhead 'Target your vault'
+  setvar vault
+endif
+menu vault 0
+wft 500
+target self
+wait 1500
 if findtype "bank deposit safe" ground -1 -1 2 as safe
   menu safe 0
   wait 1500
