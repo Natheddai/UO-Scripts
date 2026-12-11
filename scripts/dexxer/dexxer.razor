@@ -1,6 +1,9 @@
 #######
 #####
-##  Character build 1.4.7 (based on Jaseowns 4.5.1)
+##  Character build 1.4.8 (based on Jaseowns 4.5.1)
+##  12/11/2026 (1.4.8)
+##     - Enemy of One fires whenever Divine Fury is up and 8+ symbols are banked
+##     - casting Divine Fury no longer switches on recovery mode (it always left fewer than 8 symbols, which blocked Enemy of One)
 ##  12/11/2026 (1.4.7)
 ##     - Holy Light only at 60 HP or less (was 90), so symbols are left for Divine Fury and Enemy of One
 ##  12/09/2026
@@ -887,9 +890,6 @@ while not dead
 
         # Enter recovery after a low symbol bank or when health becomes dangerous.
         # Keep this flag until Divine Fury is active and the emergency heal reserve is rebuilt.
-        if chivSymbolsRead = 1 and chivSymbols < 8
-            @setvar! chivRecoveryMode144 1
-        endif
         if hp <= chivReserveHealthTrigger
             @setvar! chivRecoveryMode144 1
         endif
@@ -939,46 +939,17 @@ while not dead
             endif
         endif
 
-        # Only spend on an offensive buff when the remaining bank can cover the next DF refresh and five emergency symbols.
-        # The longer Divine Fury has been active, the more symbols must be held for its upcoming refresh.
+        # 1.4.8: Enemy of One (3 symbols) and Consecrate (2) only while Divine Fury is up,
+        # and only if 5 symbols stay banked for an emergency Holy Light afterwards.
+        # Symbol costs and the 1-per-5-seconds regen are from the Outlands wiki Chivalry page.
         @setvar! chivEnemyOfOneSymbolsReady 0
         @setvar! chivConsecrateSymbolsReady 0
         if chivSymbolsRead = 1 and findbuff "Divine Fury"
-            if timer autoChiv142DivineFuryTimer < 10000
-                if 7 < chivSymbols
-                    @setvar! chivEnemyOfOneSymbolsReady 1
-                endif
-                if 6 < chivSymbols
-                    @setvar! chivConsecrateSymbolsReady 1
-                endif
-            elseif timer autoChiv142DivineFuryTimer < 15000
-                if 8 < chivSymbols
-                    @setvar! chivEnemyOfOneSymbolsReady 1
-                endif
-                if 7 < chivSymbols
-                    @setvar! chivConsecrateSymbolsReady 1
-                endif
-            elseif timer autoChiv142DivineFuryTimer < 20000
-                if 9 < chivSymbols
-                    @setvar! chivEnemyOfOneSymbolsReady 1
-                endif
-                if 8 < chivSymbols
-                    @setvar! chivConsecrateSymbolsReady 1
-                endif
-            elseif timer autoChiv142DivineFuryTimer < 25000
-                if 10 < chivSymbols
-                    @setvar! chivEnemyOfOneSymbolsReady 1
-                endif
-                if 9 < chivSymbols
-                    @setvar! chivConsecrateSymbolsReady 1
-                endif
-            elseif timer autoChiv142DivineFuryTimer < 30000
-                if 11 < chivSymbols
-                    @setvar! chivEnemyOfOneSymbolsReady 1
-                endif
-                if 10 < chivSymbols
-                    @setvar! chivConsecrateSymbolsReady 1
-                endif
+            if 7 < chivSymbols
+                @setvar! chivEnemyOfOneSymbolsReady 1
+            endif
+            if 6 < chivSymbols
+                @setvar! chivConsecrateSymbolsReady 1
             endif
         endif
 
