@@ -10,6 +10,6 @@ endif
 if diffweight < 10
   overhead 'Nearly overweight'
 endif
-if counttype "clean bandage%s%" backpack < 10
-  overhead 'Low on bandages'
+if not findtype "clean bandage%s%" backpack
+  overhead 'Out of bandages'
 endif
