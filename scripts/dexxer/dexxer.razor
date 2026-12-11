@@ -1,6 +1,8 @@
 #######
 #####
-##  Character build 1.4.6 (based on Jaseowns 4.5.1)
+##  Character build 1.4.7 (based on Jaseowns 4.5.1)
+##  12/11/2026 (1.4.7)
+##     - Holy Light only at 60 HP or less (was 90), so symbols are left for Divine Fury and Enemy of One
 ##  12/09/2026
 ##     - use Greater Cure as soon as poisoned with a retry interval
 ##     - raise health potion and Holy Light thresholds for solo survival
@@ -109,7 +111,7 @@
 @setvar! useDivineFuryAutomatically 1
 @setvar! useConsecrateWeaponAutomatically 0
 @setvar! useEnemyOfOneAutomatically 1
-@setvar! hpTriggerForHolyLight 90
+@setvar! hpTriggerForHolyLight 60
 @setvar! lowHealthTriggerForNobleSacrifice 50
 
 # Recovery mode protects enough symbols for Divine Fury plus an emergency heal.
