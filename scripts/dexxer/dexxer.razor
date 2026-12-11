@@ -1,6 +1,9 @@
 #######
 #####
-##  Character build 1.4.8 (based on Jaseowns 4.5.1)
+##  Character build 1.4.9 (based on Jaseowns 4.5.1)
+##  12/11/2026 (1.4.9)
+##     - bandage whenever 5+ HP is missing (was 25), so a bandage is almost always running
+##     - heal potion at 70 HP (was 90), so it is still usable when a big hit lands
 ##  12/11/2026 (1.4.8)
 ##     - Enemy of One fires whenever Divine Fury is up and 8+ symbols are banked
 ##     - casting Divine Fury no longer switches on recovery mode (it always left fewer than 8 symbols, which blocked Enemy of One)
@@ -76,12 +79,12 @@
 @setvar! automaticallyDrinkCurePot 1
 @setvar! automaticallyDrinkRefreshPot 1
 
-@setvar! hpCheckToTriggerHealPotion 90
+@setvar! hpCheckToTriggerHealPotion 70
 @setvar! curePotionRetryInterval 3000
 @setvar! stamDiffCheckToTriggerRedPotion 10
 
 # Prevents bandages being started for tiny amounts of missing health.
-@setvar! minimumHealthMissingForBandage 25
+@setvar! minimumHealthMissingForBandage 5
 
 @setvar! drinkPotionsEvenIfInWarModeAndYouLoseHealth 1
 
