@@ -20,12 +20,12 @@ Source: razorce.com/help/hotkeys.
 
 ## 3. Drop-off, in two steps
 The Distribution Chest is too far from the drop-off tile, so there are two scripts.
-1. **distro-loot**, next to the Distribution Chest. The first press asks you to target your loot
-   bag, then the chest you use. It stops unless the chest's label says "0 items", moves Arcane
-   Essence and the whole loot bag into the chest, empties the bag (button 10), takes the empty bag
-   back (button 11), stops if the bag didn't come back, then sends (button 1, three times).
+1. **distro-loot**, next to the Distribution Chest, after drop-off. The first press asks you to
+   target the chest you use. It stops unless the chest's label says "0 items", moves Arcane Essence
+   and loose backpack loot of the types on Lord Glacier's loot list (weapons, armor, reagents and
+   scroll 3827 taken off) into the chest, then sends (button 1, three times).
    Known gap: the "0 items" check also passes for 10, 20, 100... items, so watch the first runs.
-2. **drop-off**, on your tile: repair, gold to the bank safe, shelf refill.
+2. **drop-off**, on your tile (run it first): repair, gold to the bank safe, shelf refill.
 
 ## 4. Red escape (auto recall)
 Your dexxer has no Tracking, so the red check uses Lord Glacier's method: Razor's
