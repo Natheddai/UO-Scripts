@@ -1,6 +1,8 @@
 #######
 #####
-##  Character build 1.4.9 (based on Jaseowns 4.5.1)
+##  Character build 1.4.10 (based on Jaseowns 4.5.1)
+##  12/11/2026 (1.4.10)
+##     - outside war mode, stays on the current monster until it dies or moves over 8 tiles away, instead of re-picking the closest one every loop
 ##  12/11/2026 (1.4.9)
 ##     - bandage whenever 5+ HP is missing (was 25), so a bandage is almost always running
 ##     - heal potion at 70 HP (was 90), so it is still usable when a big hit lands
@@ -517,16 +519,25 @@ while not dead
             @setvar! targetInRange 1
         endif
     else
-        @hotkey 'Target Closest Non-Friendly Monster'
-        wait minimumWaitForPing
-        if insysmsg "No one matching that was found"
-            if timer preventOverheadSpamTimer >= cdPreventOverheadSpam
-                overhead "found no one" 34
-                settimer preventOverheadSpamTimer 1
-            endif
+        if not varexist autoAttack
+            @setvar! autoAttack 1
+        endif
+        # 1.4.10: stay on the current monster while it is alive and within 8 tiles;
+        # only pick the closest monster again when it is gone.
+        if autoAttack = 1 and myPreviousKillTarget != 0 and find myPreviousKillTarget ground -1 -1 8
+            @setvar! myKillTarget myPreviousKillTarget
         else
-            @setvar! myKillTarget lasttarget 
-        endif    
+            @hotkey 'Target Closest Non-Friendly Monster'
+            wait minimumWaitForPing
+            if insysmsg "No one matching that was found"
+                if timer preventOverheadSpamTimer >= cdPreventOverheadSpam
+                    overhead "found no one" 34
+                    settimer preventOverheadSpamTimer 1
+                endif
+            else
+                @setvar! myKillTarget lasttarget 
+            endif    
+        endif
         
         if not varexist autoAttack
             @setvar! autoAttack 1
@@ -537,7 +548,7 @@ while not dead
             @setvar! myPreviousKillTarget myKillTarget
         
             if "(summoned" in mobDesc or "(bonded" in mobDesc or "(tame" in mobDesc
-                overhead "▼ Player pet - IGNORE ▼" 77 lasttarget
+                overhead "▼ Player pet - IGNORE ▼" 77 myKillTarget
                 @setvar! autoAttack 0
             else  
                 @setvar! autoAttack 1
@@ -548,21 +559,21 @@ while not dead
         
         if myKillTarget = 0
             // do nothing
-        elseif not find lasttarget ground -1 -1 myRangeCheckForTarget
+        elseif not find myKillTarget ground -1 -1 myRangeCheckForTarget
             if showTargetOverheadMessages = 1 and timer preventOverheadSpamTimer >= cdPreventOverheadSpam
-                overhead "● ▼ OUT OF RANGE ▼ ●" 88 lasttarget
+                overhead "● ▼ OUT OF RANGE ▼ ●" 88 myKillTarget
                 settimer preventOverheadSpamTimer 1
             endif
-            if find lasttarget ground -1 -1 8 and autoAttack = 1
-                attack lasttarget 
+            if find myKillTarget ground -1 -1 8 and autoAttack = 1
+                attack myKillTarget 
             endif
         elseif autoAttack = 1
             @setvar! targetInRange 1
             if showTargetOverheadMessages = 1 and timer preventOverheadSpamTimer >= cdPreventOverheadSpam
-                overhead "● ▼▼ HERE ▼▼ ●" 88 lasttarget    
+                overhead "● ▼▼ HERE ▼▼ ●" 88 myKillTarget    
                 settimer preventOverheadSpamTimer 1
             endif
-            attack lasttarget 
+            attack myKillTarget 
 
             # Purple Potion
             if jaseowns_AutoExplodePot = 1 and timer jaseowns_AutoExplodePotTimer >= jaseowns_AutoExplodePotTimerCD and findtype 3853 self 0 as jaseowns_Pot
@@ -587,7 +598,7 @@ while not dead
                 endif
                 
                 wft 500
-                target lasttarget
+                target myKillTarget
             endif
             
 
