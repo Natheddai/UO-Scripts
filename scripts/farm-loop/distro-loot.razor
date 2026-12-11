@@ -1,5 +1,7 @@
 // Distribution Chest: send your loot (not weapons or armor) to your own bank box.
+// 7154 = iron ingots (type from the Jaseowns recycle script, jase_AutoDropIngots). Sir asked for ingots to be banked.
 // Run drop-off first, then stand next to the chest you use and press once.
+// 7154 = iron ingots (type from the Jaseowns recycle script, jase_AutoDropIngots). Sir asked for ingots to be banked.
 //
 // What goes to the bank: Arcane Essence, plus loose loot in your backpack whose type is on
 // Lord Glacier's Outlands loot list. See LOOT.md (confirmed by Sir, 11 Dec 2026).
@@ -45,7 +47,7 @@ endwhile
 @clearignore
 
 // 3. Loot from your backpack into the chest.
-while findtype 3821|37181|4026|4025|39911|17686|24434|43206|29363|43166|22336|29348|17087|3985|8826|29030|3836|5981|4248|5359|3839|3838|3843|2597|29036|48407|3865|3859|3885|3856|3878|3877|3873|3861|3862|576|6264|6263|6265|22326|27611|9917|5356|8455|5362|45315|8454|5901|39889|39891|39892|39896|39897|39898|39905|39909|39912|39916|39917|39918|3842|15296|15297|29025|29034|2472|2475|3648|3649|3650|3651|3708|3712|29832|29833 backpack as item
+while findtype 3821|37181|4026|4025|39911|17686|24434|43206|29363|43166|22336|29348|17087|3985|8826|29030|3836|5981|4248|5359|3839|3838|3843|2597|29036|48407|3865|3859|3885|3856|3878|3877|3873|3861|3862|576|6264|6263|6265|22326|27611|9917|5356|8455|5362|45315|8454|5901|39889|39891|39892|39896|39897|39898|39905|39909|39912|39916|39917|39918|3842|15296|15297|29025|29034|2472|2475|3648|3649|3650|3651|3708|3712|29832|29833|7154 backpack as item
   lift item 9999
   drop distro -1 -1 -1
   wait 650
