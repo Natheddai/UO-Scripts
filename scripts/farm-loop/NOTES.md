@@ -161,3 +161,29 @@ drop-off.razor now moves keepers from that pouch to the backpack (same pouch rul
 numbers) before the vault step, and can use essence on yourself (off by default).
 Unconfirmed: whether the vault's "Add All in Backpack" would have reached inside the pouch anyway;
 whether a plain hue-0 pouch could be a trapped pouch rather than the loot pouch.
+
+
+## Pouches: which is which (2026-12-11)
+
+- Sir's dexxer script escapes paralysis with `if findtype "pouch" backpack 38` then `yell "[pouch"`.
+  So hue-38 pouches are Sir's trapped escape pouches.
+- The Jaseowns recycle script saves keepers into the first hue-38 pouch it finds, else a hue-0
+  pouch. With trapped hue-38 pouches in the pack, keepers land in an escape pouch (Sir thinks
+  they go "in a trapped pouch inside my plain pouch"). A later `[pouch` could use that pouch.
+  What happens to a trapped pouch's contents when it's used is unconfirmed.
+- Suggested fix (Sir's call, in their script): replace its pouch-finding block with one line,
+  `@setvar! itemsGoInHere keeperbag`, after setting `keeperbag` once with `setvar 'keeperbag'`
+  on a plain bag. Lord Glacier's script also keeps loot in a separate bag, not a pouch.
+- drop-off.razor no longer looks for pouches. It reads keepers from `keeperbag` only.
+
+## Lord Glacier's Dexxer Auto Pilot 2.2.5 (reference Sir shared, 2026-12-11)
+
+A released Outlands script with the same loop as Sir's goal ("Infinite Loop": unload, repair,
+resupply, Chivalry gate back). Its loadout reset, used here as evidence:
+- `findtype "bank deposit safe" ground -1 -1 2 as safe`, `menu safe 0`
+- `findtype "repair bench" ground -1 -1 3 as RepairBench`, `dclick RepairBench`; message when
+  nothing needs repair: "You do not have any items equipped or in your backpack in need of repairs."
+- `findtype "storage shelf" ground -1 -1 2 as shelf`, `menu shelf 0`, `wft 500`, `target self`,
+  `gumpclose 3232825965`, then `menu shelf 1`
+- Magic Item Recycler: found as "ornate elven chest|magic item recycler", gump 4045111101
+- It has no Magic Item Vault step, so the vault's menu position is still unknown.

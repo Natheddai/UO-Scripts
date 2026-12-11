@@ -1,84 +1,58 @@
-// Guild drop-off: repair, store magic items, bank gold, refill supplies from the shelf.
+// Guild drop-off: repair, keepers to the vault, gold to the bank, refill from the shelf.
 // Stand on your drop-off tile in the guild house, then press once.
-// The first run asks you to target each piece of furniture once. Razor keeps them as variables.
 //
-// BEFORE THE FIRST RUN: set the menu numbers below, then delete the two "stop" lines.
-// Shift-click each piece of furniture and count its menu entries from the top, starting at 0.
-// (Your dexxer script uses "menu weapon_equipped 0" for the first entry, so the count starts at 0.)
-//   VAULT  "Add All in Backpack"  ->  replace the 9 in  menu 'vault' 9
-//   SAFE   "Add All in Backpack"  ->  replace the 9 in  menu 'banksafe' 9
-//   SHELF  restock (put supplies back)   ->  replace the 9 in  menu 'shelf' 9
-//   SHELF  resupply (fill to loadout)    ->  replace the 8 in  menu 'shelf' 8
-// A wrong number picks a different menu entry (for example Restyle or Hue), so check each one.
-overhead 'Set the menu numbers in drop-off first'
-stop
+// Where each line comes from:
+//  - Finding furniture by name within 2-3 tiles, "menu safe 0", "menu shelf 0" + target self,
+//    "gumpclose 3232825965" and "menu shelf 1": Lord Glacier's Dexxer Auto Pilot 2.2.5 (Outlands).
+//  - Item type numbers and the essence item: Sir's Jaseowns "Item Recycle while Farming" script.
+//  - What each piece of furniture does: the Outlands wiki (see NOTES.md).
 
-if not varexists 'repairbench'
-  overhead 'Target the repair bench'
-  setvar 'repairbench'
-endif
-if not varexists 'vault'
-  overhead 'Target the magic item vault'
-  setvar 'vault'
-endif
-if not varexists 'banksafe'
-  overhead 'Target the bank deposit safe'
-  setvar 'banksafe'
-endif
-if not varexists 'shelf'
-  overhead 'Target the storage shelf'
-  setvar 'shelf'
+// ---- One-time setup ----
+// Keepers: the bag your recycle script saves keepers into (see NOTES.md, "keeper bag").
+if not varexists 'keeperbag'
+  overhead 'Target your keeper bag'
+  setvar 'keeperbag'
 endif
 
 // 1. Repair everything you wear and carry. The vault refuses items that need repair.
-dclick 'repairbench'
-wait 1500
-
-// 1b. Your "Item Recycle while Farming" script (Jaseowns) breaks down what you don't keep
-//     and puts keepers in a pouch: a hue-38 pouch if you carry one, else a plain pouch.
-//     Move those keepers into the main backpack so the vault can take them.
-//     The pouch rule and the item type numbers are copied from that script.
-@setvar! haspouch 0
-if findtype "pouch" backpack 38 as keeperpouch
-  @setvar! haspouch 1
-elseif findtype "pouch" backpack 0 as keeperpouch
-  @setvar! haspouch 1
-endif
-if haspouch = 1
-  // weapons and staffs
-  while findtype 31017|31019|31021|31023|31025|31027|31029|31031|31033|31035|31037|31038|31041|31043|31045|31047|31049|31051|31053|31055|3909|3911|3913|3915|3917|3934|3937|5046|5049|5115|5119|5182|5185|5187|30988|31128|31190|3568|3713|3721|3932|5040|5044|5112|5127|5177|5179|5181|30991|30999|31000|31001|31014|31178|31180|31182|31172|31169|3719|3922|3938|5121|5123|5125|30989|30992|30996|30997|30998|31176|31188|3920|5042|5117|30990|30993|30994|30995|31184|31186|22187|31141|31142 keeperpouch as item
-    lift item
-    drop backpack -1 -1 -1
-    wait 650
-    @ignore item
-  endwhile
-  // shields, spellbooks, instruments
-  while findtype 7026|7027|7029|7031|7033|7034|7035|7107|7109|31002|31130|3570|3571|3572|3573|3834|3740|3742|3762|3763|10245|20006|20008|20010|20012|20014|20016 keeperpouch as item
-    lift item
-    drop backpack -1 -1 -1
-    wait 650
-    @ignore item
-  endwhile
-  // armor
-  while findtype 5056|5059|5060|5061|5063|5070|5074|5075|5076|5078|5085|5089|5090|5101|5103|5105|5106|5129|5131|5132|5135|5138|5139|5142|5143|5144|5146|5201|5203|5204|5205|5207|7169|7170|7173|7175|7177|7179|7181|7610|7947|31003|31004|31005|31006|31007|31008|31009|31010|31011|31012|31015|31191 keeperpouch as item
-    lift item
-    drop backpack -1 -1 -1
-    wait 650
-    @ignore item
-  endwhile
-  @clearignore
+if findtype "repair bench" ground -1 -1 3 as bench
+  dclick bench
+  wait 1500
+else
+  overhead 'No repair bench in reach' 34
 endif
 
-// 2. Identified, undyed magic items into the vault.
-//    "Add All in Backpack" takes every item in the backpack the vault accepts, so a spare
-//    weapon or armor piece carried in the pack goes in too. Keep spares in a closed sub-bag? (untested)
-menu 'vault' 9
-wait 1500
+// 2. Move keepers out of the keeper bag into the main backpack.
+while findtype 31017|31019|31021|31023|31025|31027|31029|31031|31033|31035|31037|31038|31041|31043|31045|31047|31049|31051|31053|31055|3909|3911|3913|3915|3917|3934|3937|5046|5049|5115|5119|5182|5185|5187|30988|31128|31190|3568|3713|3721|3932|5040|5044|5112|5127|5177|5179|5181|30991|30999|31000|31001|31014|31178|31180|31182|31172|31169|3719|3922|3938|5121|5123|5125|30989|30992|30996|30997|30998|31176|31188|3920|5042|5117|30990|30993|30994|30995|31184|31186|22187|31141|31142 keeperbag as item
+  lift item
+  drop backpack -1 -1 -1
+  wait 650
+  @ignore item
+endwhile
+while findtype 7026|7027|7029|7031|7033|7034|7035|7107|7109|31002|31130|3570|3571|3572|3573|3834|3740|3742|3762|3763|10245|20006|20008|20010|20012|20014|20016 keeperbag as item
+  lift item
+  drop backpack -1 -1 -1
+  wait 650
+  @ignore item
+endwhile
+while findtype 5056|5059|5060|5061|5063|5070|5074|5075|5076|5078|5085|5089|5090|5101|5103|5105|5106|5129|5131|5132|5135|5138|5139|5142|5143|5144|5146|5201|5203|5204|5205|5207|7169|7170|7173|7175|7177|7179|7181|7610|7947|31003|31004|31005|31006|31007|31008|31009|31010|31011|31012|31015|31191 keeperbag as item
+  lift item
+  drop backpack -1 -1 -1
+  wait 650
+  @ignore item
+endwhile
+@clearignore
 
-// 2b. Arcane essence: the safe only takes gold, checks, doubloons and Prevalia coins,
-//     so essence stays in your pack. Set useEssence to 1 to use it on yourself here.
-//     Type 12686 with hue 2609, then target yourself: copied from Jaseowns' recycle script
-//     (its "drink the essence" option, which you have switched off there).
+// 3. Vault: "Add All in Backpack". Takes every item it accepts from the pack, spares included.
+//    Its menu position isn't known yet. Shift-click the vault, count from the top starting at 0,
+//    put that number in place of N, and remove the two slashes from the three lines below.
+//if not varexists 'vault'
+//  setvar 'vault'
+//endif
+//menu 'vault' N
+//wait 1500
+
+// 4. Essence: set useEssence to 1 to use it on yourself. The safe won't take essence.
 @setvar! useEssence 0
 if useEssence = 1 and findtype 12686 backpack 2609 as essence
   dclick essence
@@ -87,17 +61,26 @@ if useEssence = 1 and findtype 12686 backpack 2609 as essence
   wait 1000
 endif
 
-// 3. Gold into your bank box.
-menu 'banksafe' 9
-wait 1500
+// 5. Gold into your bank box.
+if findtype "bank deposit safe" ground -1 -1 2 as safe
+  menu safe 0
+  wait 1500
+else
+  overhead 'No bank safe in reach' 34
+endif
 
-// 4. Put leftover supplies back on the shelf. It asks for a target: you.
-menu 'shelf' 9
-waitfortarget 3000
-target 'self'
-wait 1500
+// 6. Shelf: put leftover supplies back (targets you), then fill the pack to your loadout.
+if findtype "storage shelf" ground -1 -1 2 as shelf
+  menu shelf 0
+  wft 500
+  target self
+  wait 1000
+  gumpclose 3232825965
+  wait 1000
+  menu shelf 1
+  wait 1500
+else
+  overhead 'No storage shelf in reach' 34
+endif
 
-// 5. Fill your pack back up to your shelf loadout.
-menu 'shelf' 8
-wait 1500
 overhead 'Drop-off done'
