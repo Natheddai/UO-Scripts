@@ -1,0 +1,61 @@
+// Distribution Chest: send your keepers to your own bank box. Stand next to the chest, then press once.
+//
+// Where each line comes from:
+//  - The chest's buttons: Sir's own Razor recording at the chest (2026-12-11):
+//    button 5 = Add Player (then target self), button 1 = Distribute Contents.
+//  - getlabel and the "in" check on the label: Lord Glacier's Dexxer Auto Pilot (lockbox label check).
+//  - What the chest does: wiki.uooutlands.com/Distribution_Chest. It won't send trapped containers,
+//    so keepers are lifted out of the trapped pouch one by one. With "Always Send Items to Bank"
+//    ticked (Sir's is), everything goes to the bank box.
+//  - The chest's player list already holds Sir, added by hand; this script doesn't add anyone.
+
+// ---- One-time setup ----
+if not varexist keeperbag
+  overhead 'Target your keeper pouch'
+  setvar keeperbag
+endif
+
+if not findtype "distribution chest" ground -1 -1 2 as distro
+  overhead 'No distribution chest in reach' 34
+  stop
+endif
+
+// 1. Only use an empty chest, so nobody else's items get sent to you.
+//    Known gap: the label check also passes for 10, 20, 100... items. Watch the first runs.
+getlabel distro distrolabel
+wait 250
+if "0 items" in distrolabel
+  overhead 'Chest is empty'
+else
+  overhead 'Chest is not empty, stopping' 34
+  stop
+endif
+
+// 2. Move keepers from the keeper pouch into the chest (lifting only, never opening the pouch).
+while findtype 31017|31019|31021|31023|31025|31027|31029|31031|31033|31035|31037|31038|31041|31043|31045|31047|31049|31051|31053|31055|3909|3911|3913|3915|3917|3934|3937|5046|5049|5115|5119|5182|5185|5187|30988|31128|31190|3568|3713|3721|3932|5040|5044|5112|5127|5177|5179|5181|30991|30999|31000|31001|31014|31178|31180|31182|31172|31169|3719|3922|3938|5121|5123|5125|30989|30992|30996|30997|30998|31176|31188|3920|5042|5117|30990|30993|30994|30995|31184|31186|22187|31141|31142 keeperbag as item
+  lift item
+  drop distro -1 -1 -1
+  wait 650
+  @ignore item
+endwhile
+while findtype 7026|7027|7029|7031|7033|7034|7035|7107|7109|31002|31130|3570|3571|3572|3573|3834|3740|3742|3762|3763|10245|20006|20008|20010|20012|20014|20016 keeperbag as item
+  lift item
+  drop distro -1 -1 -1
+  wait 650
+  @ignore item
+endwhile
+while findtype 5056|5059|5060|5061|5063|5070|5074|5075|5076|5078|5085|5089|5090|5101|5103|5105|5106|5129|5131|5132|5135|5138|5139|5142|5143|5144|5146|5201|5203|5204|5205|5207|7169|7170|7173|7175|7177|7179|7181|7610|7947|31003|31004|31005|31006|31007|31008|31009|31010|31011|31012|31015|31191 keeperbag as item
+  lift item
+  drop distro -1 -1 -1
+  wait 650
+  @ignore item
+endwhile
+@clearignore
+
+// 3. Distribute to the player list (button 1 = Distribute Contents).
+dclick distro
+waitforgump any 5000
+gumpresponse 1
+wait 1500
+gumpclose
+overhead 'Loot sent'

@@ -18,12 +18,14 @@ Source: razorce.com/help/hotkeys.
 3. Then press the keys for `travel-home` and `travel-next-spot`. The 5 second wait after each
    recall is my guess; tell me if it is too short or too long.
 
-## 3. Drop-off
-1. Stand on your tile at the guild. The first press asks you to target your keeper pouch
-   (the trapped one inside your plain pouch).
-2. Watch for each overhead message: repair, keepers moved to your pack, safe, shelf.
-3. The vault step is switched off. Shift-click the vault (or open its context menu) and count which
-   line "Add All in Backpack" is, starting from 0 at the top. Tell me the number and I'll switch it on.
+## 3. Drop-off, in two steps
+The Distribution Chest is too far from the drop-off tile, so there are two scripts.
+1. **distro-loot**, next to the Distribution Chest. The first press asks you to target your keeper
+   pouch (the trapped one inside your plain pouch). It stops unless the chest's label says "0 items",
+   moves your keepers into the chest, and presses Distribute Contents (button 1, from your recording).
+   You must already be on the chest's player list, and "Always Send Items to Bank" ticked.
+   Known gap: the "0 items" check also passes for 10, 20, 100... items, so watch the first runs.
+2. **drop-off**, on your tile: repair, gold to the bank safe, shelf refill.
 
 ## 4. Red escape (auto recall)
 Your dexxer has no Tracking, so the red check uses Lord Glacier's method: Razor's
@@ -54,7 +56,7 @@ or broken down by type first, then by quality. Use it the way you use your copy 
 1. The settings are at the top. `keep_plate_from` and `keep_leather_from` say the lowest quality to keep
    (0 = keep none, 1 = defense and up ... 5 = invulnerability only). Every other armor type is set to 0,
    so it is all broken down, hardening included.
-2. Keepers go into the keeper pouch the drop-off script asked you for. Run drop-off once first, or the
+2. Keepers go into the keeper pouch the distro-loot script asked you for. Run distro-loot once first, or the
    script falls back to Jase's rule (the first hue-38 pouch, then a plain one).
 3. Watch the first run: it shows "Item:" and "Saving:" over your head for each piece.
 
