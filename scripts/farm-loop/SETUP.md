@@ -25,7 +25,14 @@ Source: razorce.com/help/hotkeys.
 3. The vault step is switched off. Shift-click the vault (or open its context menu) and count which
    line "Add All in Backpack" is, starting from 0 at the top. Tell me the number and I'll switch it on.
 
-## 4. Red alert (only if your character has Tracking)
+## 4. Red alert
+Your dexxer has no Tracking, so use Razor's own option instead of the tracking alert:
+Options tab, tick "Show Incoming People/Creatures". Razor's guide says it "will show the names of
+players and creatures as they enter your screen", and to turn off the client's matching setting
+so names don't show twice (razorce.com/help/options). Names show in their notoriety colour,
+so watch for red ones and recall yourself.
+
+### Tracking alert (only for a character with Tracking)
 This part is a Razor setting, not a script. Lord Glacier's Dexxer Auto Pilot recommends it:
 1. Razor, Display/Counters tab, Overhead Messages: tick Enabled.
 2. Search Text `Now tracking`, click Add, message `RED ALERT: {3}`.
