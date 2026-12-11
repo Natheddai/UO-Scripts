@@ -82,3 +82,42 @@ Left out for now:
 Recall to the next farm rune, fight, recall home when nearly full, low on bandages or hurt.
 Open problem: Outlands disables Target Closest (FAQ), and I haven't found a documented way yet
 for a script to pick the next monster.
+
+
+## Guild drop-off (replaces the Organizer and Restock agent version)
+
+Sir lands on one tile in the guild house with a repair bench, a Magic Item Vault, a bank
+deposit item, a storage shelf and distribution chests in reach. What each does, from the
+Outlands wiki:
+- Repair Bench (https://wiki.uooutlands.com/Repair_Bench, edited 7 Sep 2024): double-click
+  "to automatically repair all items a player has equipped and in their backpack". Must be
+  locked down in a house. Uses 1 charge per use (up to 5000); repair kits add 10 charges.
+- Magic Item Vault (https://wiki.uooutlands.com/Magic_Item_Vault): shift-click, "Add All in
+  Backpack". Only house Co-Owners can use it. Takes only identified, fully repaired, undyed
+  magic weapons, armor, shields, spellbooks and instruments. So repair comes first.
+- Bank Deposit Safe (https://wiki.uooutlands.com/Bank_Deposit_Safe, edited 4 Apr 2025):
+  drop gold, checks, doubloons or Prevalia coins on it, or shift-click "Add All in Backpack",
+  and it goes to your own bank box. House Friends, Co-Owners and Owners can use it.
+- Storage Shelf (https://wiki.uooutlands.com/Storage_Shelf, edited 16 Jul 2026): you set a
+  Loadout; "Begin Resupply" fills your pack up to it. The setting "Resupply Runebooks"
+  refills runebook charges from recall scrolls on the shelf. A guild guide
+  (https://sites.google.com/view/bearguild/guides/newplayer-guides/how-to-use-the-supply-shelf)
+  says a single click opens a menu with restock and resupply, and restock asks you to target
+  yourself to put your backpack's supplies back on the shelf.
+- Distribution Chest (https://wiki.uooutlands.com/Distribution_Chest, edited 10 Mar 2026):
+  splits its contents among a list of players, with an option to send everything to their
+  bank boxes. It is made for sharing loot, and it's run from a menu of buttons. Left out for
+  now: it's unconfirmed that you can name only yourself, and the button numbers are unknown.
+
+Razor: `menu (serial) (index)` picks a context-menu entry (https://www.razorce.com/guide/commands/).
+Sir's dexxer script runs `menu weapon_equipped 0` on Outlands, so the command works there and
+the count starts at 0. `target 'self'` appears in that page's own cast examples.
+
+Unconfirmed in drop-off.razor:
+- the menu positions of each entry (Sir counts them; the script stops until they're set)
+- whether `menu` accepts a setvar name the way `dclick` does (Sir's script passes a variable
+  made by `setvar!`, which suggests yes)
+- whether the thing Sir calls the bankbox is a Bank Deposit Safe
+- whether Sir is a Co-Owner of the guild house (the vault needs it; the safe needs Friend)
+- whether 1.5 s is long enough between steps
+- what shelf restock takes from the backpack (only shelf supplies, or loot too)

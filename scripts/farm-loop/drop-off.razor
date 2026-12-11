@@ -1,29 +1,54 @@
-// Drop-off script: move loot into your loot chest, then restock supplies
-// Run at home, standing next to both chests. Press once.
-// Needs the one-time setup in NOTES.md (Organizer 1 and Restock 1 in Razor's Agents tab).
+// Guild drop-off: repair, store magic items, bank gold, refill supplies from the shelf.
+// Stand on your drop-off tile in the guild house, then press once.
+// The first run asks you to target each piece of furniture once. Razor keeps them as variables.
+//
+// BEFORE THE FIRST RUN: set the menu numbers below, then delete the two "stop" lines.
+// Shift-click each piece of furniture and count its menu entries from the top, starting at 0.
+// (Your dexxer script uses "menu weapon_equipped 0" for the first entry, so the count starts at 0.)
+//   VAULT  "Add All in Backpack"  ->  replace the 9 in  menu 'vault' 9
+//   SAFE   "Add All in Backpack"  ->  replace the 9 in  menu 'banksafe' 9
+//   SHELF  restock (put supplies back)   ->  replace the 9 in  menu 'shelf' 9
+//   SHELF  resupply (fill to loadout)    ->  replace the 8 in  menu 'shelf' 8
+// A wrong number picks a different menu entry (for example Restyle or Hue), so check each one.
+overhead 'Set the menu numbers in drop-off first'
+stop
 
-// Step 1: Organizer 1 moves every item type on its list into its hot bag (your loot chest)
-organizer 1
-// 1 second to let the agent start is my own guess
-wait 1000
-// queued is true while an organizer or restock agent is still moving items
-while queued
-  wait 500
-endwhile
-overhead 'Loot moved'
-
-// Step 2: Restock 1 tops up bandages and other supplies from your supply chest
-// The first run asks you to target the supply chest and remembers it after that
-if not varexists 'supplychest'
-  overhead 'Target your supply chest'
-  setvar 'supplychest'
+if not varexists 'repairbench'
+  overhead 'Target the repair bench'
+  setvar 'repairbench'
 endif
-restock 1
-// Restock asks which container to pull from; answer with the saved supply chest
+if not varexists 'vault'
+  overhead 'Target the magic item vault'
+  setvar 'vault'
+endif
+if not varexists 'banksafe'
+  overhead 'Target the bank deposit safe'
+  setvar 'banksafe'
+endif
+if not varexists 'shelf'
+  overhead 'Target the storage shelf'
+  setvar 'shelf'
+endif
+
+// 1. Repair everything you wear and carry. The vault refuses items that need repair.
+dclick 'repairbench'
+wait 1500
+
+// 2. Identified, undyed magic items into the vault.
+menu 'vault' 9
+wait 1500
+
+// 3. Gold into your bank box.
+menu 'banksafe' 9
+wait 1500
+
+// 4. Put leftover supplies back on the shelf. It asks for a target: you.
+menu 'shelf' 9
 waitfortarget 3000
-target 'supplychest'
-wait 1000
-while queued
-  wait 500
-endwhile
-overhead 'Restocked'
+target 'self'
+wait 1500
+
+// 5. Fill your pack back up to your shelf loadout.
+menu 'shelf' 8
+wait 1500
+overhead 'Drop-off done'
