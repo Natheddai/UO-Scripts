@@ -48,6 +48,11 @@ Your dexxer has no Tracking, so the red check uses Lord Glacier's method: Razor'
 4. Press `tracking-on` once when you arrive at a farm spot.
 Razor's guide covers Search Text, `{msg}` and the `{1}`, `{2}` word slots (razorce.com/help/displaycounters).
 
+## 5. Walk test
+Press `walk-test` once somewhere open. If your character takes three steps north, tell me: a walked
+route between spawn points would then be possible. If nothing happens, walking is off and the farm run
+moves between spots by recall only.
+
 ## The rule to know about
 Outlands rule 3.3 bans "reacting to in-game events through scripts or bots" and rule 3.4 says data must be
 "acted upon manually by the player" (uooutlands.com/?p=1609). The red escape is a script reacting to an
