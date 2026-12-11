@@ -15,12 +15,12 @@
 // "Recall, Mark and Gate spells are prohibited in dungeons, except when near a Dungeon Moongate",
 // so in a dungeon this block runs Jase's quick-escape-gate script instead of recalling.
 @setvar! redEscapeInDungeon 0
-if not timerexists 'redcheck'
-  createtimer 'redcheck'
-  settimer 'redcheck' 0
+if not timerexists redcheck
+  createtimer redcheck
+  settimer redcheck 0
 endif
-if timer 'redcheck' > 1000
-  settimer 'redcheck' 0
+if timer redcheck > 1000
+  settimer redcheck 0
   clearsysmsg
   hotkey 'Next Murderer Player Target'
   wait 250

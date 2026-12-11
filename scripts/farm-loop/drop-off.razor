@@ -11,9 +11,9 @@
 // Keepers: the container your recycle script saves keepers into. For you that's the trapped
 // pouch inside your regular pouch. Target that exact pouch once; the script never looks for
 // pouches by colour, so your escape pouches are left alone.
-if not varexists 'keeperbag'
+if not varexist keeperbag
   overhead 'Target your keeper pouch'
-  setvar 'keeperbag'
+  setvar keeperbag
 endif
 
 // 1. Repair everything you wear and carry. The vault refuses items that need repair.
@@ -48,8 +48,8 @@ endwhile
 // 3. Vault: "Add All in Backpack". Takes every item it accepts from the pack, spares included.
 //    Its menu position isn't known yet. Shift-click the vault, count from the top starting at 0,
 //    put that number in place of N, and remove the two slashes from the three lines below.
-//if not varexists 'vault'
-//  setvar 'vault'
+//if not varexist vault
+//  setvar vault
 //endif
 //menu 'vault' N
 //wait 1500

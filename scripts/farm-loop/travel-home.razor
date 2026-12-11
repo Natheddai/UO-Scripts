@@ -1,7 +1,11 @@
 // Farm loop, piece 1a: recall home using a runebook charge
-// Needs: a runebook in your backpack with a rune named home, and recall scrolls loaded as charges.
+// Needs: a runebook in your backpack with a rune named HOA GH (Sir's guild house), and recall scrolls loaded as charges.
 // [RecallCharge is an Outlands player command (wiki.uooutlands.com/Commands).
 // To check in game: whether Razor's say sends a [ command to the server the same as typing it.
-say '[RecallCharge home'
+say '[RecallCharge HOA GH'
 // 5 seconds for the recall to finish is my own guess, not a figure from a source
 wait 5000
+// Re-equip weapons after the recall, with a Razor Dress list named weapons (Agents > Arm/Dress).
+// The dress command is from Lord Glacier's Dexxer Auto Pilot; Dress lists: razorce.com/help/armdress
+dress 'weapons'
+wait 1000

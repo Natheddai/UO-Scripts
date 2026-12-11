@@ -73,7 +73,7 @@
 @setvar! jaseowns_save_exceptional 1
 
 @setvar! itemsGoInHere backpack
-if varexists 'keeperbag'
+if varexist keeperbag
     @setvar! itemsGoInHere keeperbag
 elseif findtype "pouch" backpack 38 as jootpouch
     @setvar! itemsGoInHere jootpouch
