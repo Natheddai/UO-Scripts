@@ -56,11 +56,21 @@ endwhile
 // 4. Send: Distribute Contents, then the two confirmations.
 dclick distro
 waitforgump any 5000
+wait 1000
 gumpresponse 1
+wait 1500
 waitforgump any 5000
 gumpresponse 1
+wait 1500
 waitforgump any 5000
 gumpresponse 1
-waitforgump any 5000
+wait 2000
 gumpclose
-overhead 'Loot sent'
+wait 500
+getlabel distro distrolabel
+wait 250
+if "0 items" in distrolabel
+  overhead 'Loot sent'
+else
+  overhead 'Send did not finish, loot still in chest' 34
+endif
