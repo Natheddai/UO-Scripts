@@ -1,6 +1,8 @@
 #######
 #####
-##  Character build 1.4.10 (based on Jaseowns 4.5.1)
+##  Character build 1.4.11 (based on Jaseowns 4.5.1)
+##  12/11/2026 (1.4.11)
+##     - uses weapon ability 3 (Knave for Dual Wielding) instead of ability 1 (Bladewhirl)
 ##  12/11/2026 (1.4.10)
 ##     - outside war mode, stays on the current monster until it dies or moves over 8 tiles away, instead of re-picking the closest one every loop
 ##  12/11/2026 (1.4.9)
@@ -138,9 +140,9 @@ endif
 
 @setvar! jaseowns_UseAbilityTimerCD 5000
 
-@setvar! jaseowns_UseAbility1 1
+@setvar! jaseowns_UseAbility1 0
 @setvar! jaseowns_UseAbility2 0
-@setvar! jaseowns_UseAbility3 0
+@setvar! jaseowns_UseAbility3 1
 
 @setvar! myRangeCheckForTarget 1
 
