@@ -48,10 +48,17 @@ Your dexxer has no Tracking, so the red check uses Lord Glacier's method: Razor'
 4. Press `tracking-on` once when you arrive at a farm spot.
 Razor's guide covers Search Text, `{msg}` and the `{1}`, `{2}` word slots (razorce.com/help/displaycounters).
 
-## 5. Walk test
-Press `walk-test` once somewhere open. If your character takes three steps north, tell me: a walked
-route between spawn points would then be possible. If nothing happens, walking is off and the farm run
-moves between spots by recall only.
+## 5. Breakdown while farming
+`recycle-while-farming.razor` is your Jaseowns recycle script with one change you asked for: armor is kept
+or broken down by type first, then by quality. Use it the way you use your copy now, between fights.
+1. The settings are at the top. `keep_plate_from` and `keep_leather_from` say the lowest quality to keep
+   (0 = keep none, 1 = defense and up ... 5 = invulnerability only). Every other armor type is set to 0,
+   so it is all broken down, hardening included.
+2. Keepers go into the keeper pouch the drop-off script asked you for. Run drop-off once first, or the
+   script falls back to Jase's rule (the first hue-38 pouch, then a plain one).
+3. Watch the first run: it shows "Item:" and "Saving:" over your head for each piece.
+
+The scripts don't move your character: you walk between fights yourself.
 
 ## The rule to know about
 Outlands rule 3.3 bans "reacting to in-game events through scripts or bots" and rule 3.4 says data must be

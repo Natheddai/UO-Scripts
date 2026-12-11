@@ -14,7 +14,7 @@ See the shard's Code of Conduct and Shard Rules: https://uooutlands.com/?p=1609
 | `scripts/bandage-self.razor` | Bandages yourself once | Once per key press |
 | `scripts/cure-self.razor` | Drinks a cure potion only if you are poisoned | Once per key press |
 | `scripts/train-hiding.razor` | Trains Hiding until a goal you set | Loops (skill training only) |
-| `scripts/farm-loop/` | Travel, drop-off and tracking scripts for the farm run; start with `SETUP.md` | Once per key press |
+| `scripts/farm-loop/` | Travel, drop-off, breakdown and red escape scripts for farming; start with `SETUP.md` | Once per key press |
 
 None of these has been run in game yet. Item names such as `'bandage'` must match what Outlands
 calls the item; if they don't, use the item's graphic ID.
