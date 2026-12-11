@@ -2,6 +2,9 @@
 
 Draft for Sir to confirm or correct. Nothing in the scripts changes until Sir confirms.
 
+Sir confirmed (11 Dec 2026): the bank takes whatever is left in the loot bag. Sir doesn't keep
+spell scrolls or reagents.
+
 ## The idea: the bank is the last stop
 
 The Outlands wiki splits creature loot into three tiers: regular, special and rare
@@ -22,7 +25,8 @@ keeper pouch and the supplies.
 | 3 | Guild house | Repair bench | Repairs everything worn and carried (the vault only takes fully repaired items) |
 | 4 | Guild house | Magic Item Vault | The keepers: identified, repaired, undyed magic weapons, armor, shields, spellbooks, instruments |
 | 5 | Guild house | Bank Deposit Safe | Gold, bank checks, doubloons, Prevalia coins |
-| 6 | Guild house | Storage shelf restock + resupply | Supplies: bandages, potions, arrows and bolts, reagents, spell scrolls |
+| 6 | Guild house | Storage shelf restock + resupply | Supplies: bandages, potions, arrows and bolts |
+| - | Anywhere | Not kept (Sir) | Reagents and spell scrolls from corpses: leave them or drop them, never bank them |
 | 7 | Guild house | Distribution Chest, "Always Send Items to Bank" | Everything left in the loot bag (list below) |
 
 Sources: Magic Item Vault, Bank Deposit Safe, Storage Shelf and Distribution Chest pages on
@@ -68,7 +72,8 @@ seen yet; they would list more item names.
    The safe won't take it; the Distribution Chest will.
 2. **Plain (non-magic) weapons and armor** that end up in the pack: drop them, or bank them?
    The wiki doesn't say whether shelf restock takes them.
-3. **Reagents and spell scrolls** from corpses: a dexxer doesn't cast, so shelf, bank, or drop?
+3. ~~Reagents and spell scrolls~~: settled, Sir doesn't keep them. Open: do Arcane Scrolls
+   (an Inscription material, special loot) count as scrolls to drop, or go to the bank?
 4. **Resources** (ingots, boards, leather, feathers): the guild house could use a Resource
    Stockpile (Owners and Co-Owners only, https://wiki.uooutlands.com/Resource_Stockpile,
    edited 6 Jun 2023). Lord Glacier's script sends gems there too. Bank or stockpile?
