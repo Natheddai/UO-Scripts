@@ -6,6 +6,23 @@ recall home, drop off loot, restock, go to the next spot. Character: Fortune-asp
 
 Built one piece at a time. Each line below says where it comes from, or that it isn't confirmed.
 
+## Evidence from Sir's working dexxer script (Jaseowns-based v1.4.6, run on Outlands)
+
+A script that runs in game is evidence of what Outlands' Razor accepts. From it:
+- `say '[abilitieshotbar'`, `say "[WeaponAbility1"`, `yell "[EnemyofOne"`, `yell "[pouch"`: Razor's
+  `say`/`yell` do send `[` commands to the server. This backs the `[RecallCharge` travel scripts.
+- `@hotkey 'Target Closest Non-Friendly Monster'` then `attack lasttarget`, with
+  `insysmsg "No one matching that was found"` when nothing is near. The Outlands FAQ lists
+  "Target Closest" as disabled, but this script uses it, so that FAQ line looks out of date or
+  narrower than it reads.
+- `getlabel` on the target and skipping it if the label has "(summoned", "(bonded" or "(tame".
+- `findtype "clean bandage%s%" backpack` (the bandage's name) and `hotkey 'Bandage Self'`.
+- `findtype "corpse" ground -1 -1 2 as jorpse`: finds a corpse within 2 tiles.
+- `lift item 2000` then `drop backpack -1 -1 -1`: drops a held item into the backpack.
+- Holy symbol count read from the Chivalry hotbar gump (`say "[ChivalryHotbar"`, gump 1387930325,
+  `ingump "5/12"`).
+- Death: `while dead` ... `gumpresponse 1 2957810225`.
+
 ## Piece 1: travel (built, not tested in game)
 
 - `[RecallCharge <name>` "Will attempt to use a book or tome charge to cast the Recall spell",

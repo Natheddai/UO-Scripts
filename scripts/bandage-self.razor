@@ -1,15 +1,12 @@
 // Bandage yourself once
-// Bind to a key and press it each time you want a heal.
-// It does not loop or heal on its own.
-// If Razor can't find bandages by name, use their graphic ID instead (dclicktype accepts one).
-if bandaging > 0
+// Bind to a key and press it each time you want a heal. It does not loop.
+// "clean bandage%s%" and the 'Bandage Self' hotkey both come from a working Outlands script.
+if bandaging
   overhead 'Already bandaging'
   stop
 endif
-if count 'bandage' = 0
+if not findtype "clean bandage%s%" backpack
   overhead 'Out of bandages!'
   stop
 endif
-dclicktype 'bandage'
-waitfortarget 2000
-target 'self'
+hotkey 'Bandage Self'

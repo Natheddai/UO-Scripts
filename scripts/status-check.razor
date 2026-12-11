@@ -1,5 +1,6 @@
 // Status check
 // Press once to see warnings over your head. Only you see overhead text.
+// Bandage name "clean bandage%s%" is taken from a working Outlands script (Sir's dexxer script).
 if poisoned
   overhead 'Poisoned!'
 endif
@@ -9,6 +10,6 @@ endif
 if diffweight < 10
   overhead 'Nearly overweight'
 endif
-if count 'bandage' < 10
+if counttype "clean bandage%s%" backpack < 10
   overhead 'Low on bandages'
 endif
