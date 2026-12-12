@@ -64,6 +64,13 @@ while findtype "treasure map" backpack as rare
   @ignore rare
 endwhile
 @clearignore
+while findtype "skinning map" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
 while findtype "resource map" backpack as rare
   lift rare 9999
   drop distro -1 -1 -1
