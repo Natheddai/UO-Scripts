@@ -1,6 +1,8 @@
 #######
 #####
-##  Character build 1.4.12 (based on Jaseowns 4.5.1)
+##  Character build 1.4.13 (based on Jaseowns 4.5.1)
+##  12/11/2026 (1.4.13)
+##     - uses weapon ability 2 (Knightly for Dual Wielding) instead of ability 3 (Knave), better for solo play
 ##  12/11/2026 (1.4.12)
 ##     - abilities bar reopen limited to every 3s with a 0.5s wait, was up to 5s each loop. Main loop wait 200 to 100
 ##  12/11/2026 (1.4.11)
@@ -143,8 +145,8 @@ endif
 @setvar! jaseowns_UseAbilityTimerCD 5000
 
 @setvar! jaseowns_UseAbility1 0
-@setvar! jaseowns_UseAbility2 0
-@setvar! jaseowns_UseAbility3 1
+@setvar! jaseowns_UseAbility2 1
+@setvar! jaseowns_UseAbility3 0
 
 @setvar! myRangeCheckForTarget 1
 
