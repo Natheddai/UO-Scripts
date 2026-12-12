@@ -2,7 +2,7 @@
 #####
 ##  Character build 1.4.12 (based on Jaseowns 4.5.1)
 ##  12/11/2026 (1.4.12)
-##     - abilities bar reopen limited to every 3s with a 0.5s wait (was up to 5s each loop); main loop wait 200 -> 100
+##     - abilities bar reopen limited to every 3s with a 0.5s wait, was up to 5s each loop. Main loop wait 200 to 100
 ##  12/11/2026 (1.4.11)
 ##     - uses weapon ability 3 (Knave for Dual Wielding) instead of ability 1 (Bladewhirl)
 ##  12/11/2026 (1.4.10)
@@ -533,7 +533,7 @@ while not dead
         if not varexist autoAttack
             @setvar! autoAttack 1
         endif
-        # 1.4.10: stay on the current monster while it is alive and within 8 tiles;
+        # 1.4.10: stay on the current monster while it is alive and within 8 tiles,
         # only pick the closest monster again when it is gone.
         if autoAttack = 1 and myPreviousKillTarget != 0 and find myPreviousKillTarget ground -1 -1 8
             @setvar! myKillTarget myPreviousKillTarget
