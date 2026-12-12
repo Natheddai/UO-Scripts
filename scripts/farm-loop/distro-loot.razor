@@ -5,7 +5,7 @@
 // What goes to the bank: Arcane Essence, plus loose loot in your backpack whose type is on
 // Lord Glacier's Outlands loot list. See LOOT.md (confirmed by Sir, 11 Dec 2026).
 // Taken off Glacier's list: weapon, armor, shield and jewelry types (Sir's Jaseowns recycle script
-// lists; those go to the vault), reagents and scroll type 3827 (Sir doesn't keep them), types
+// lists, those go to the vault), reagents and scroll type 3827 (Sir doesn't keep them), types
 // 7982-8044 (not confirmed by a source as anything) and one malformed entry (126867981).
 // Anything not on the list stays in your pack. Looting itself can't be scripted, and Gridloot
 // ignores Razor's grab hotbag (Sir's test, 11 Dec), so this works on the loose backpack.
@@ -55,6 +55,183 @@ endwhile
 @clearignore
 
 // 4. Send: Distribute Contents, then the two confirmations.
+// Rares and special loot by name (Outlands wiki Rare Loot page). If a rare stays
+// behind, tell Claude its name and it gets a line here.
+while findtype "treasure map" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "resource map" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "skill mastery scroll" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "skill mastery orb" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "aspect core" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "aspect phylactery" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "aspect distillation" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "arcane rune" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "arcane scroll" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "plant seed" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "plant chemical" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "mastercrafting diagram" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "collectable card" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "dungeon lantern" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "dyeable carpet tile" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "carpet dye" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "spell hue deed" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "accessory dye" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "backpack dye" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "facial hair dye" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "furniture dye" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "hair dye" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "headwear dye" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "mastery chain dye" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
+while findtype "runebook dye" backpack as rare
+  lift rare 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore rare
+endwhile
+@clearignore
 dclick distro
 waitforgump any 5000
 wait 1000
