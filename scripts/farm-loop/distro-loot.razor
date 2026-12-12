@@ -1,4 +1,5 @@
 // Distribution Chest: send your loot (not weapons or armor) to your own bank box.
+// 12/12/2026: the empty-chest check no longer passes for 10, 20 or 100 items.
 // 7154 = iron ingots (type from the Jaseowns recycle script, jase_AutoDropIngots). Sir asked for ingots to be banked.
 // Run drop-off first, then stand next to the chest you use and press once.
 //
@@ -26,10 +27,12 @@ if not varexist distro
 endif
 
 // 1. Only use an empty chest, so nobody else's items get sent to you.
-//    Known gap: the label check also passes for 10, 20, 100... items.
+//    getlabel puts a space before each line of the label (Outlands Razor source, Outlands.cs),
+//    so " 0 items" matches an empty chest but not 10, 20 or 100 items.
+//    "(0 items" and "[0 items" cover a label that puts the count in brackets.
 getlabel distro distrolabel
 wait 250
-if "0 items" in distrolabel
+if " 0 items" in distrolabel or "(0 items" in distrolabel or "[0 items" in distrolabel
   overhead 'Chest is empty'
 else
   overhead 'Chest is not empty, stopping' 34
@@ -54,8 +57,7 @@ while findtype 3821|37181|4026|4025|39911|17686|24434|43206|29363|43166|22336|29
 endwhile
 @clearignore
 
-// 4. Send: Distribute Contents, then the two confirmations.
-// Rares and special loot by name (Outlands wiki Rare Loot page). If a rare stays
+// 4. Rares and special loot by name (Outlands wiki Rare Loot page). If a rare stays
 // behind, tell Claude its name and it gets a line here.
 while findtype "treasure map" backpack as rare
   lift rare 9999
@@ -239,6 +241,8 @@ while findtype "runebook dye" backpack as rare
   @ignore rare
 endwhile
 @clearignore
+
+// 5. Send: Distribute Contents, then the two confirmations.
 dclick distro
 waitforgump any 5000
 wait 1000
@@ -254,7 +258,7 @@ gumpclose
 wait 500
 getlabel distro distrolabel
 wait 250
-if "0 items" in distrolabel
+if " 0 items" in distrolabel or "(0 items" in distrolabel or "[0 items" in distrolabel
   overhead 'Loot sent'
 else
   overhead 'Send did not finish, loot still in chest' 34

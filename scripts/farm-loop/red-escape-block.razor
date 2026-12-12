@@ -7,10 +7,10 @@
 // without Tracking): every second it presses Razor's 'Next Murderer Player Target' hotkey,
 // and if the server does not answer "No one matching that was found", a red is in range.
 // Glacier's notes put that range at about 12 tiles.
-// Glacier then cancels any target and turns off war mode before recalling; this block does the same,
-// then recalls with a runebook charge to the rune named home.
-// Untested in game. Outlands rule 3.3 bans "reacting to in-game events through scripts or bots";
-// this block does exactly that, which Sir chose knowing the rule.
+// Glacier then cancels any target and turns off war mode before recalling. This block does the same,
+// then recalls with a runebook charge to the rune named HOA GH (Sir's guild house, as in travel-home).
+// Untested in game. Outlands rule 3.3 bans "reacting to in-game events through scripts or bots".
+// This block does exactly that, which Sir chose knowing the rule.
 // Set to 1 when you farm in a dungeon. The Outlands wiki (Dungeon Moongates page) says
 // "Recall, Mark and Gate spells are prohibited in dungeons, except when near a Dungeon Moongate",
 // so in a dungeon this block runs Jase's quick-escape-gate script instead of recalling.
@@ -34,8 +34,8 @@ if timer redcheck > 1000
       // script runs another script by its Razor name, as Jase's and Glacier's scripts do
       script 'quick-escape-gate'
     else
-      say '[RecallCharge home'
-      // 5 seconds for the recall is my guess, as in travel-home
+      say '[RecallCharge HOA GH'
+      // Recall takes 2 seconds to cast (Outlands wiki, Spell Circles). 5 seconds leaves room for lag.
       wait 5000
     endif
     stop

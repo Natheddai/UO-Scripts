@@ -12,11 +12,11 @@ Then give each one a key in Razor's Hot Keys tab (highlight it, press the key, c
 Source: razorce.com/help/hotkeys.
 
 ## 2. Check travel by hand first
-1. Type `[RecallCharge home` in chat yourself. Does it recall you home?
-2. Your runebook needs runes named exactly `home`, `farm1`, `farm2` and `farm3`, and recall charges.
+1. Type `[RecallCharge HOA GH` in chat yourself. Does it recall you home? (Done: it works.)
+2. Your runebook needs runes named exactly `HOA GH`, `farm1`, `farm2` and `farm3`, and recall charges.
    The Storage Shelf's "Resupply Runebooks" option refills charges (wiki.uooutlands.com/Storage_Shelf).
 3. Then press the keys for `travel-home` and `travel-next-spot`. The 5 second wait after each
-   recall is my guess; tell me if it is too short or too long.
+   recall covers Recall's 2 second cast time (wiki.uooutlands.com/Template:SpellCircles) plus lag.
 
 ## 3. Drop-off, in two steps
 The Distribution Chest is too far from the drop-off tile, so there are two scripts.
@@ -34,7 +34,7 @@ Your dexxer has no Tracking, so the red check uses Lord Glacier's method: Razor'
    after its setup lines and before the fighting part. It runs on every pass, because your script
    ends with `replay`.
 2. Test it with a friend nearby first if you can, or watch for "[ RED ALERT ]" over your head.
-   It cancels your target, turns off war mode, recalls to `home` and stops the script.
+   It cancels your target, turns off war mode, recalls to `HOA GH` and stops the script.
 3. Farming in a dungeon: you can't recall there except near a golden Dungeon Moongate
    (wiki.uooutlands.com/Dungeon_Moongates). Set `redEscapeInDungeon` to 1 at the top of the block,
    and on a red it runs `quick-escape-gate` (Jase's script) instead. That script takes a moongate
