@@ -15,9 +15,12 @@ See the shard's Code of Conduct and Shard Rules: https://uooutlands.com/?p=1609
 | `scripts/cure-self.razor` | Drinks a cure potion only if you are poisoned | Once per key press |
 | `scripts/train-hiding.razor` | Trains Hiding until a goal you set | Loops (skill training only) |
 | `scripts/farm-loop/` | Travel, drop-off, breakdown and red escape scripts for farming; start with `SETUP.md` | Once per key press |
+| `scripts/dexxer/dexxer.razor` | Sir's melee Chivalry dexxer (Jaseowns-based), tuned | Loops while you play |
 
-None of these has been run in game yet. Item names such as `'bandage'` must match what Outlands
-calls the item; if they don't, use the item's graphic ID.
+Item names in `findtype` must match the item's base art name (see `LESSONS.md`); if they don't,
+use the item's graphic ID.
+
+See `LESSONS.md` for what has been learned and tested so far.
 
 ## References
 
