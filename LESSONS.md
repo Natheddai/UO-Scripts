@@ -29,7 +29,13 @@ Each lesson says where it comes from:
 
 - Comments: `//` or `#` at the start of a line. [doc: [comments](https://www.razorce.com/guide/comments/)]
   A `##` comment containing `;` and `->` gave "Unknown command (Line 5)", and removing them fixed
-  it. [game] Keep `;` out of every line, comments included.
+  it. [game] Cause, from the Razor source: the lexer splits every line on `;` before it checks for a
+  comment, so the text after a `;` runs as its own command. Keep `;` out of every line, comments
+  included. [src: UOOutlands/Razor, Razor/Scripts/Engine/Lexer.cs, `Split(';')` then
+  `StartsWith("//")`, master and outlands branches]
+- Source caveat: the public UOOutlands/Razor source is from 2022 (outlands branch, 1 May 2022). Its
+  `findtype` has no `|` list, yet Glacier's `|` lists work in game, so the client Sir runs is newer.
+  Trust the game over that source where they differ. [src][ref]
 - Variables: `varexist keeperbag` with no quotes. `if not varexist x` + `overhead 'Target your x'` +
   `setvar x` asks for a target once and remembers it across runs. [game]
 - `findtype` takes an item name, a graphic ID, or several joined with `|`, and names and IDs can
