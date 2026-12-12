@@ -1,6 +1,8 @@
 #######
 #####
-##  Character build 1.4.11 (based on Jaseowns 4.5.1)
+##  Character build 1.4.12 (based on Jaseowns 4.5.1)
+##  12/11/2026 (1.4.12)
+##     - abilities bar reopen limited to every 3s with a 0.5s wait (was up to 5s each loop); main loop wait 200 -> 100
 ##  12/11/2026 (1.4.11)
 ##     - uses weapon ability 3 (Knave for Dual Wielding) instead of ability 1 (Bladewhirl)
 ##  12/11/2026 (1.4.10)
@@ -355,9 +357,16 @@ while not dead
         settimer jaseowns_OverheadAlertsAboutPotionsTimer 0
     endif
 
-    if not gumpexists 3954121934 and jaseowns_LoadWeaponAbilityBar = 1
+    # 1.4.12: reopen the abilities bar at most every 3s and wait only 0.5s for it,
+    # so a missing bar no longer pauses the whole loop for up to 5s.
+    if not timerexists abilityBarOpenTimer
+        createtimer abilityBarOpenTimer
+        settimer abilityBarOpenTimer 3000
+    endif
+    if not gumpexists 3954121934 and jaseowns_LoadWeaponAbilityBar = 1 and timer abilityBarOpenTimer >= 3000
         say '[abilitieshotbar'
-        waitforgump 3954121934 5000
+        settimer abilityBarOpenTimer 0
+        waitforgump 3954121934 500
     endif
 
     if not timerexists skinningCheckTimer
@@ -1188,7 +1197,7 @@ while not dead
         endif
     endif
 
-    wait 200
+    wait 100
 endwhile
 
 while dead 
