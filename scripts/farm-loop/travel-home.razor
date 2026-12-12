@@ -1,10 +1,24 @@
 // Farm loop, piece 1a: recall home using a runebook charge
 // Needs: a runebook in your backpack with a rune named HOA GH (Sir's guild house), and recall scrolls loaded as charges.
-// [RecallCharge is an Outlands player command (wiki.uooutlands.com/Commands).
-// To check in game: whether Razor's say sends a [ command to the server the same as typing it.
+// [RecallCharge is an Outlands player command (wiki.uooutlands.com/Commands). Works in game (Sir, Dec 2026).
+// 12/12/2026: if a hit breaks the cast, it recalls again, up to 5 times. Glacier's Dexxer Auto Pilot
+// 4.0.2 (Nov 2026) checks for "Your concentration is disturbed" after recalling and retries 5 times.
+clearsysmsg
 say '[RecallCharge HOA GH'
-// Recall takes 2 seconds to cast (Outlands wiki, Spell Circles). 5 seconds leaves room for lag.
-wait 5000
+// Recall takes 2 seconds to cast (Outlands wiki, Spell Circles). Released scripts wait 2.5 seconds.
+wait 2500
+for 5
+  if insysmsg 'Your concentration is disturbed'
+    overhead 'Recall interrupted, trying again' 34
+    clearsysmsg
+    say '[RecallCharge HOA GH'
+    wait 2500
+  else
+    break
+  endif
+endfor
+// A little more time for lag before re-equipping.
+wait 2500
 // Re-equip weapons after the recall, with a Razor Dress list named weapons (Agents > Arm/Dress).
 // The dress command is from Lord Glacier's Dexxer Auto Pilot. Dress lists: razorce.com/help/armdress
 dress 'weapons'

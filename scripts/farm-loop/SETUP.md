@@ -15,16 +15,17 @@ Source: razorce.com/help/hotkeys.
 1. Type `[RecallCharge HOA GH` in chat yourself. Does it recall you home? (Done: it works.)
 2. Your runebook needs runes named exactly `HOA GH`, `farm1`, `farm2` and `farm3`, and recall charges.
    The Storage Shelf's "Resupply Runebooks" option refills charges (wiki.uooutlands.com/Storage_Shelf).
-3. Then press the keys for `travel-home` and `travel-next-spot`. The 5 second wait after each
-   recall covers Recall's 2 second cast time (wiki.uooutlands.com/Template:SpellCircles) plus lag.
+3. Then press the keys for `travel-home` and `travel-next-spot`. Each waits 2.5 seconds after the
+   recall (Recall casts in 2 seconds, wiki.uooutlands.com/Template:SpellCircles), recalls again if a
+   hit broke the cast (up to 5 times, as Glacier's Dexxer Auto Pilot 4.0.2 does), then re-equips.
 
 ## 3. Drop-off, in two steps
 The Distribution Chest is too far from the drop-off tile, so there are two scripts.
 1. **distro-loot**, next to the Distribution Chest, after drop-off. The first press asks you to
-   target the chest you use. It stops unless the chest's label says "0 items", moves Arcane Essence
-   and loose backpack loot of the types on Lord Glacier's loot list (weapons, armor, reagents and
-   scroll 3827 taken off) into the chest, then sends (button 1, three times).
-   Known gap: the "0 items" check also passes for 10, 20, 100... items, so watch the first runs.
+   target the chest you use. It stops unless the chest is empty, moves Arcane Essence, loose
+   backpack loot of the types on Lord Glacier's loot list (weapons, armor, reagents and blank scrolls
+   taken off), rares by type from nev0r's item list, and arcane scrolls into the chest, then sends
+   (button 1, three times). It only takes loose items, never what is inside your keeper pouches.
 2. **drop-off**, on your tile (run it first): repair, gold to the bank safe, shelf refill.
 
 ## 4. Red escape (auto recall)

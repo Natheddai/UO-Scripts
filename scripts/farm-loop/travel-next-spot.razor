@@ -1,7 +1,9 @@
 // Farm loop, piece 1b: recall to the next farm spot, rotating through three runes
 // Needs: runes named farm1, farm2 and farm3 in a runebook in your backpack, plus charges.
 // Each press goes to the next spot: farm1, farm2, farm3, then farm1 again.
-// The list 'trips' only counts presses. To check in game: whether the list survives between runs.
+// The list 'trips' only counts presses. Razor keeps lists until it closes (Outlands Razor source,
+// Interpreter.cs keeps them in one shared table), so after a restart it starts again at farm1.
+// 12/12/2026: if a hit breaks the cast, it recalls again, up to 5 times (as Glacier's Dexxer Auto Pilot 4.0.2 does).
 if not listexists 'trips'
   createlist 'trips'
 endif
@@ -9,6 +11,7 @@ if list 'trips' >= 3
   clearlist 'trips'
 endif
 pushlist 'trips' 'x'
+clearsysmsg
 if list 'trips' = 1
   overhead 'Going to farm1'
   say '[RecallCharge farm1'
@@ -19,8 +22,26 @@ else
   overhead 'Going to farm3'
   say '[RecallCharge farm3'
 endif
-// Recall takes 2 seconds to cast (Outlands wiki, Spell Circles). 5 seconds leaves room for lag.
-wait 5000
+// Recall takes 2 seconds to cast (Outlands wiki, Spell Circles). Released scripts wait 2.5 seconds.
+wait 2500
+for 5
+  if insysmsg 'Your concentration is disturbed'
+    overhead 'Recall interrupted, trying again' 34
+    clearsysmsg
+    if list 'trips' = 1
+      say '[RecallCharge farm1'
+    elseif list 'trips' = 2
+      say '[RecallCharge farm2'
+    else
+      say '[RecallCharge farm3'
+    endif
+    wait 2500
+  else
+    break
+  endif
+endfor
+// A little more time for lag before re-equipping.
+wait 2500
 // Re-equip weapons after the recall, with a Razor Dress list named weapons (Agents > Arm/Dress).
 // The dress command is from Lord Glacier's Dexxer Auto Pilot. Dress lists: razorce.com/help/armdress
 dress 'weapons'

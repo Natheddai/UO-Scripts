@@ -1,12 +1,14 @@
 // Distribution Chest: send your loot (not weapons or armor) to your own bank box.
 // 12/12/2026: the empty-chest check no longer passes for 10, 20 or 100 items.
+// 12/12/2026: only loose items in the backpack move, never what is in your keeper pouches.
+//   Rares now go by type (the name lines never matched), and arcane scrolls are sent too.
 // 7154 = iron ingots (type from the Jaseowns recycle script, jase_AutoDropIngots). Sir asked for ingots to be banked.
 // Run drop-off first, then stand next to the chest you use and press once.
 //
 // What goes to the bank: Arcane Essence, plus loose loot in your backpack whose type is on
 // Lord Glacier's Outlands loot list. See LOOT.md (confirmed by Sir, 11 Dec 2026).
 // Taken off Glacier's list: weapon, armor, shield and jewelry types (Sir's Jaseowns recycle script
-// lists, those go to the vault), reagents and scroll type 3827 (Sir doesn't keep them), types
+// lists, those go to the vault), reagents and blank scrolls (Sir doesn't keep them), types
 // 7982-8044 (not confirmed by a source as anything) and one malformed entry (126867981).
 // Anything not on the list stays in your pack. Looting itself can't be scripted, and Gridloot
 // ignores Razor's grab hotbag (Sir's test, 11 Dec), so this works on the loose backpack.
@@ -27,9 +29,10 @@ if not varexist distro
 endif
 
 // 1. Only use an empty chest, so nobody else's items get sent to you.
-//    getlabel puts a space before each line of the label (Outlands Razor source, Outlands.cs),
-//    so " 0 items" matches an empty chest but not 10, 20 or 100 items.
-//    "(0 items" and "[0 items" cover a label that puts the count in brackets.
+//    Outlands labels a container like "pouch (0 items, 0 stones)", and released scripts
+//    (wharlox, UOO Razor, Oct 2026) check "(0 items". getlabel puts a space before each line
+//    (Outlands Razor source), so " 0 items" covers a label without brackets.
+//    None of these match 10, 20 or 100 items.
 getlabel distro distrolabel
 wait 250
 if " 0 items" in distrolabel or "(0 items" in distrolabel or "[0 items" in distrolabel
@@ -39,8 +42,18 @@ else
   stop
 endif
 
-// 2. Arcane Essence into the chest.
-while findtype 12686 backpack 2609 as essence
+// 2. Arcane Essence into the chest. By name first, as Glacier's Dexxer Auto Pilot 4.0.2 (Nov 2026)
+//    does, then by the type in Sir's Jaseowns recycle script.
+//    "any any 1" = loose in the backpack only, so nothing is taken out of your keeper pouches
+//    (Outlands Razor source: the last number is how many containers deep to look).
+while findtype 'arcane essence' backpack any any 1 as essence
+  lift essence 9999
+  drop distro -1 -1 -1
+  wait 650
+  @ignore essence
+endwhile
+@clearignore
+while findtype 12686 backpack 2609 any 1 as essence
   lift essence 9999
   drop distro -1 -1 -1
   wait 650
@@ -48,8 +61,8 @@ while findtype 12686 backpack 2609 as essence
 endwhile
 @clearignore
 
-// 3. Loot from your backpack into the chest.
-while findtype 3821|37181|4026|4025|39911|17686|24434|43206|29363|43166|22336|29348|17087|3985|8826|29030|3836|5981|4248|5359|3839|3838|3843|2597|29036|48407|3865|3859|3885|3856|3878|3877|3873|3861|3862|576|6264|6263|6265|22326|27611|9917|5356|8455|5362|45315|8454|5901|39889|39891|39892|39896|39897|39898|39905|39909|39912|39916|39917|39918|3842|15296|15297|29025|29034|2472|2475|3648|3649|3650|3651|3708|3712|29832|29833|7154 backpack as item
+// 3. Loot from your backpack into the chest (Glacier's list).
+while findtype 3821|37181|4026|4025|39911|17686|24434|43206|29363|43166|22336|29348|17087|3985|8826|29030|3836|5981|4248|5359|3839|3838|3843|2597|29036|48407|3865|3859|3885|3856|3878|3877|3873|3861|3862|576|6264|6263|6265|22326|27611|9917|5356|8455|5362|45315|8454|5901|39889|39891|39892|39896|39897|39898|39905|39909|39912|39916|39917|39918|3842|15296|15297|29025|29034|2472|2475|3648|3649|3650|3651|3708|3712|29832|29833|7154 backpack any any 1 as item
   lift item 9999
   drop distro -1 -1 -1
   wait 650
@@ -57,188 +70,30 @@ while findtype 3821|37181|4026|4025|39911|17686|24434|43206|29363|43166|22336|29
 endwhile
 @clearignore
 
-// 4. Rares and special loot by name (Outlands wiki Rare Loot page). If a rare stays
-// behind, tell Claude its name and it gets a line here.
-while findtype "treasure map" backpack as rare
+// 4. Rares that Glacier's list misses, by type from nev0r's "Item names and serials"
+//    list on outlands.uorazorscripts.com: fishing, lumber, ore and skinning maps, dungeon seeds,
+//    immaculate stone, pristine lumber, redline bottle, black market goods, lit lantern,
+//    carpet tiles, and the mastery chain link reforging tool.
+//    (The old lines searched by names like "aspect core". Razor matches the art name, which
+//    for most rares is plain, like "flask" or "bottle", so those lines never found anything.)
+while findtype 70148|70151|70154|70157|51098|23997|23996|25359|24343|2594|2744|2750|2760|2771|2778|2799|19717|22244|43179|48405|29040 backpack any any 1 as rare
   lift rare 9999
   drop distro -1 -1 -1
   wait 650
   @ignore rare
 endwhile
 @clearignore
-while findtype "skinning map" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "resource map" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "skill mastery scroll" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "skill mastery orb" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "aspect core" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "aspect phylactery" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "aspect distillation" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "arcane rune" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "arcane scroll" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "plant seed" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "plant chemical" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "mastercrafting diagram" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "collectable card" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "dungeon lantern" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "dyeable carpet tile" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "carpet dye" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "spell hue deed" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "accessory dye" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "backpack dye" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "facial hair dye" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "furniture dye" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "hair dye" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "headwear dye" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "mastery chain dye" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
-endwhile
-@clearignore
-while findtype "runebook dye" backpack as rare
-  lift rare 9999
-  drop distro -1 -1 -1
-  wait 650
-  @ignore rare
+
+// Arcane scrolls look like blank scrolls (type 3827), so each one's label is read first,
+// as "Artemis Drop Recycled" and "Boss Loot Organizer Bot" do. Blank scrolls stay in your pack.
+while findtype 3827 backpack any any 1 as scroll
+  getlabel scroll scrolllabel
+  if "rcane" in scrolllabel
+    lift scroll 9999
+    drop distro -1 -1 -1
+    wait 650
+  endif
+  @ignore scroll
 endwhile
 @clearignore
 

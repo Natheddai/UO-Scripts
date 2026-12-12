@@ -2,11 +2,14 @@
 
 Compiled 11 Dec 2026 from building and testing the farm-loop and dexxer scripts with Sir.
 Updated 12 Dec 2026 with what the Outlands Razor source, the wiki and released scripts settle.
+Second pass 12 Dec 2026: a wide study of released scripts, with no tests asked of Sir.
 Each lesson says where it comes from:
 
 - **[game]**: Sir ran it on Outlands and saw the result.
 - **[doc]**: Razor CE guide, Outlands wiki or shard rules (linked).
-- **[ref]**: a released script that Sir uses or shared (Jaseowns dexxer and recycle, Lord Glacier's Dexxer Auto Pilot).
+- **[ref]**: a released script that Sir uses or shared (Jaseowns dexxer and recycle, Lord Glacier's Dexxer Auto Pilot),
+  or one of the ~1,150 scripts on [outlands.uorazorscripts.com](https://outlands.uorazorscripts.com/) (read from Jaseowns'
+  backup of the site, 10 Dec 2026), named by title and author.
 - **[src]**: the public Outlands Razor source ([UOOutlands/Razor](https://github.com/UOOutlands/Razor), outlands branch, 1 May 2022). Older than Sir's client, so the game wins where they differ.
 - **[guess]**: my own inference, not yet confirmed.
 
@@ -53,6 +56,13 @@ Each lesson says where it comes from:
 - Source caveat: the public UOOutlands/Razor source is from 2022 (outlands branch, 1 May 2022). Its
   `findtype` has no `|` list, yet Glacier's `|` lists work in game, so the client Sir runs is newer.
   Trust the game over that source where they differ. [src][ref]
+- `findtype ... backpack` also looks inside every bag in the backpack, as deep as they go. The last
+  number limits the depth: `findtype X backpack any any 1` finds only loose items. [src:
+  CommandHelper.cs, CheckInContainer, depth 100 by default] Twelve released scripts use it, among
+  them dennozz's SUPER ID-Recycler-while-farming. [ref] The loot scripts now use it, so nothing is
+  taken out of Sir's keeper pouches.
+- Lists and timers stay until Razor closes, across script runs (one shared table). [src: Interpreter.cs]
+- `for 5` ... `break` ... `endfor` repeats a block. Glacier uses it for recall retries. [src + ref]
 - Variables: `varexist keeperbag` with no quotes. `if not varexist x` + `overhead 'Target your x'` +
   `setvar x` asks for a target once and remembers it across runs. [game]
 - `findtype` takes an item name, a graphic ID, or several joined with `|`, and names and IDs can
@@ -112,8 +122,23 @@ Each lesson says where it comes from:
   and Total Refresh have no cooldown, and Greater Explosion has 15 s. Greater Strength and Greater
   Agility have a 2 minute cooldown. The Potion Codex and Bandolier take 0.75 / 2.25 / 3.75 s off
   potion cooldowns. [doc: [Alchemy](https://wiki.uooutlands.com/Alchemy)]
-- **Recall:** 2.00 s to cast (other 4th circle spells take 1.25 s). The travel scripts wait 5 s,
-  which covers it with room for lag. [doc: [Spell Circles](https://wiki.uooutlands.com/Template:SpellCircles)]
+- **Recall:** 2.00 s to cast (other 4th circle spells take 1.25 s). [doc: [Spell Circles](https://wiki.uooutlands.com/Template:SpellCircles)]
+  Released scripts wait 2.5 s after `[RecallCharge`. A hit can break the cast with "Your
+  concentration is disturbed". Glacier's Dexxer Auto Pilot 4.0.2 (Nov 2026) checks for that and
+  recalls again, up to 5 times. travel-home, travel-next-spot and the red escape now do the same,
+  then wait 2.5 s more before re-equipping. [ref]
+- **Item art names** (what `findtype` by name matches), from nev0r's "Item names and serials" list:
+  most rares have plain art names, like "flask" (Aspect Distillation), "bottle" (dyes, Aspect
+  Extract), "map" (treasure map), "Book of Truth" (mastercrafting diagram), "chain link",
+  "void orb", "scroll of calling", "folded cloth", "parchment" (collectable card). So the old
+  rare lines that searched by names like "aspect core" never matched. Rares now go by type ID. [ref]
+- **Arcane scrolls** share type 3827 and the name "blank scroll" with blank scrolls. Only the label
+  tells them apart ("arcane"), so scripts read it first (abianche's Artemis Drop Recycled). [ref]
+- **Arcane Essence:** art name "arcane essence". Released scripts find it by that name (Glacier 4.0.2)
+  or by type 3901 (Jase's recycle, 6/01/2026) or 12686 hue 2609 (Sir's copy, daklue's V1.1).
+  distro-loot now tries the name first, then 12686. [ref]
+- **Container labels:** "pouch (0 items, 0 stones)". Released scripts check `"(0 items"` for an
+  empty container (wharlox, UOO Razor, Oct 2026). [ref]
 - **Weapon abilities:** 3 per weapon, sharing one meter (60 s, down to 24 s). For Dual Wielding:
   - **Bladewhirl:** hits up to 4 other targets within 4 tiles for 100% weapon damage.
   - **Knightly:** +20% accuracy and melee damage in the enemy's front arc for 15 s, and raises aggro.
@@ -144,11 +169,11 @@ Each lesson says where it comes from:
 | --- | --- |
 | travel-home | Works in game |
 | drop-off (repair, vault, safe, restock) | Works in game |
-| distro-loot | Works in game. Everything Sir had was sent, the skinning map included. 12 Dec: empty-chest check tightened, not tested yet |
-| recycle-while-farming | Sir's Jaseowns script with Sir's keep levels, in use |
+| distro-loot | Works in game. Everything Sir had was sent, the skinning map included. 12 Dec: loose items only (keeper pouches left alone), rares by type ID from nev0r's list, arcane scrolls sent, empty check as in released scripts |
+| recycle-while-farming | Sir's Jaseowns script with Sir's keep levels, in use. 12 Dec: loose items only, weapons in hand never broken down, dual wield and throwing weapons from Jase's 6/01/2026 version, arcane scrolls no longer dropped |
 | dexxer 1.4.13 | 1.4.12 worked in game (better survival, stays on target, a bit snappier). 1.4.13 uses Knightly instead of Knave (Sir's choice, 11 Dec), not tested yet |
-| travel-next-spot | Not tested: farm runes farm1 to farm3 not set up yet |
-| red-escape-block, quick-escape-gate | Not tested. 12 Dec: red escape now recalls to HOA GH (it still said home) |
+| travel-next-spot | Not tested: farm runes farm1 to farm3 not set up yet. 12 Dec: recalls again if interrupted |
+| red-escape-block, quick-escape-gate | Not tested. 12 Dec: red escape recalls to HOA GH and again if interrupted. Its detection matches Glacier 4.0.2 exactly |
 
 ## 7. Gaps
 
@@ -170,18 +195,24 @@ Each lesson says where it comes from:
 11. distro-loot's empty-chest gap: getlabel spaces out label lines, so `" 0 items"` fixes it. [src]
 12. Staff and auto recall: no written ruling exists in the rules, wiki or FAQ. [doc]
 
+From the wide study of released scripts (second pass, 12 Dec):
+13. Rare names: nev0r's list gives the real art names and IDs, so rares now go by ID. [ref]
+14. Keeper pouches: `findtype` digs into bags unless limited to depth 1. Loot scripts now are. [src + ref]
+15. Interrupted recall: retry up to 5 times on "Your concentration is disturbed" (Glacier 4.0.2). [ref]
+16. Dual wield weapons: Jase's recycle added them on 6/01/2026, Sir's copy predates that. Ported. [ref]
+17. Jaseowns dexxer 4.6.0 (4/25/2025, "fix missing object error"): the fix is in the Herding
+    crook code, which Sir's dexxer doesn't have. Nothing to port. [ref]
+18. Red detection: Glacier 4.0.2 (Nov 2026) still uses the same PK radar as our red escape. [ref]
+19. travel-next-spot's list survives between runs until Razor closes. [src]
+20. The chest's empty label: released scripts check `"(0 items"`, which distro-loot already covers. [ref]
+
 ### Still open, only Sir or the game can answer
 1. Which dexxer action still feels late: bandage, Chivalry spells or attacks.
 2. Farm runes farm1 to farm3 and the `weapons` Dress list, then a test of travel-next-spot.
 3. Red escape and the dungeon gate escape, tested in a safe spot.
 4. Whether staff consider auto recall on reds within rule 3.3. Only staff can answer this.
 5. Whether Knightly is unlocked on Sir's Dual Wielding codex.
-6. The exact label of Sir's Distribution Chest. The new `" 0 items"` check assumes a space or a
-   bracket before the 0. If distro-loot now says "Chest is not empty" at an empty chest, the label
-   is laid out another way.
 
 ### Still open, no source settles it
-1. The base art names of rares that Sir hasn't looted yet (cards, lanterns, cloth). The 25 names
-   in distro-loot are a best try. Razor matches the art's name in Outlands' own data files, which
-   aren't public, so only the game can settle them. Any that stays behind needs its exact name or
-   graphic ID. Typing `>item` in chat and targeting the item makes Razor print both, with its hue. [src: Core/Commands.cs, `>` prefix on non-OSI shards]
+1. Rares newer than nev0r's list. Typing `>item` in chat and targeting the item makes Razor print
+   its name, graphic ID and hue. [src: Core/Commands.cs, `>` prefix on non-OSI shards]

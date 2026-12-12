@@ -4,7 +4,8 @@
 // Paste it near the top, after the script's own setup lines and before the fighting part.
 //
 // Detection is copied from Lord Glacier's Dexxer Auto Pilot 2.2.5 ("PK radar", for characters
-// without Tracking): every second it presses Razor's 'Next Murderer Player Target' hotkey,
+// without Tracking), and is the same in his newest version, 4.0.2 (Nov 2026):
+// every second it presses Razor's 'Next Murderer Player Target' hotkey,
 // and if the server does not answer "No one matching that was found", a red is in range.
 // Glacier's notes put that range at about 12 tiles.
 // Glacier then cancels any target and turns off war mode before recalling. This block does the same,
@@ -34,9 +35,22 @@ if timer redcheck > 1000
       // script runs another script by its Razor name, as Jase's and Glacier's scripts do
       script 'quick-escape-gate'
     else
+      clearsysmsg
       say '[RecallCharge HOA GH'
-      // Recall takes 2 seconds to cast (Outlands wiki, Spell Circles). 5 seconds leaves room for lag.
-      wait 5000
+      // Recall takes 2 seconds to cast (Outlands wiki, Spell Circles). Released scripts wait 2.5 seconds.
+      wait 2500
+      // If a hit breaks the cast, recall again, up to 5 times, as Glacier's 4.0.2 escape does.
+      for 5
+        if insysmsg 'Your concentration is disturbed'
+          overhead 'Recall interrupted, trying again' 34
+          clearsysmsg
+          say '[RecallCharge HOA GH'
+          wait 2500
+        else
+          break
+        endif
+      endfor
+      wait 2500
     endif
     stop
   endif
