@@ -1,5 +1,5 @@
 #####################################################################
-# SHAGRATH BARDTAMER HELPER  v2.6
+# SHAGRATH BARDTAMER HELPER  v2.7
 # Author: Shagrath (v1.3.1), with a patrol section added in v2.3
 # Patrol section: roro's Bow Tamer Bot
 # Shard: UO Outlands - Razor (ClassicUO)
@@ -26,6 +26,7 @@
 #
 
 # CHANGES
+#   v2.7  Agility potion in war mode, as for Strength
 #   v2.6  The time to All Guard Me runs from the moment the pets are sent,
 #         so it comes about half a second sooner.
 #   v2.5  All Guard Me comes sooner: its time is also checked during the
@@ -82,8 +83,9 @@
 @setvar! sbt_HealHpDiff 35
 @setvar! sbt_UseRefreshPotion 1
 @setvar! sbt_RefreshStamDiff 50
-# Strength and Magic Resist are used only in war mode
+# Strength, Agility and Magic Resist are used only in war mode
 @setvar! sbt_UseStrengthPotion 1
+@setvar! sbt_UseAgilityPotion 1
 @setvar! sbt_UseMagicResistPotion 1
 
 # Warning every 30 seconds when you have no heal or no cure potions
@@ -190,12 +192,12 @@
 #####################################################################
 
 # --- Version banner ---
-@setvar! sbt_Version 260
+@setvar! sbt_Version 270
 if not varexist sbt_ShownVersion
     @setvar! sbt_ShownVersion 0
 endif
 if sbt_ShownVersion != sbt_Version
-    overhead "Shagrath BardTamer Helper v2.6" 89
+    overhead "Shagrath BardTamer Helper v2.7" 89
     @setvar! sbt_ShownVersion sbt_Version
 endif
 
@@ -388,6 +390,14 @@ while not dead
 
     # --- Strength potion (war mode) ---
     if sbt_UseStrengthPotion = 1 and warmode and not queued and not findbuff "Strength" and findtype 3849 self as sbt_Potion
+        if timer sbt_UseItemTimer >= sbt_UseItemCD
+            dclick sbt_Potion
+            settimer sbt_UseItemTimer 0
+        endif
+    endif
+
+    # --- Agility potion (war mode) ---
+    if sbt_UseAgilityPotion = 1 and warmode and not queued and not findbuff "Agility" and findtype 3848 self as sbt_Potion
         if timer sbt_UseItemTimer >= sbt_UseItemCD
             dclick sbt_Potion
             settimer sbt_UseItemTimer 0
