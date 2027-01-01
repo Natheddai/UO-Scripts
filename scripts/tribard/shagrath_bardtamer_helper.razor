@@ -1,7 +1,7 @@
 #####################################################################
 # SHAGRATH BARDTAMER HELPER  v2.3
 # Author: Shagrath (v1.3.1), with a patrol section added in v2.3
-# Patrol idea: roro's Bow Tamer Bot
+# Patrol section: roro's Bow Tamer Bot
 # Shard: UO Outlands - Razor (ClassicUO)
 #
 # Helper for a tamer + bard (tribard) template.
@@ -139,8 +139,9 @@
 # All Guard Me, for the rest of the fight. With nothing to fight:
 # All Follow Me, then All Guard Me.
 @setvar! sbt_UsePatrol 1
-# How far away the monster may be. 18 is the edge of Razor's view
-@setvar! sbt_PatrolRange 18
+# How far away the monster may be. 12 as in roro's script, which is also
+# as far as the Closest hotkey looks
+@setvar! sbt_PatrolRange 12
 # All Guard Me at the latest after this long
 @setvar! sbt_PatrolMaxTime 5000
 
@@ -288,6 +289,7 @@ if not varexist sbt_Pets
 endif
 if sbt_UsePatrol = 0
     @setvar! sbt_Pets 1
+    @setvar! sbt_PatrolRange sbt_TargetRange
 endif
 if not varexist sbt_PatrolT
     @setvar! sbt_PatrolT 0
@@ -668,7 +670,7 @@ while not dead
         endif
 
         # Validate the target: no pets, no blue, green or yellow
-        if sbt_BOT_TARGET != 0 and not dead sbt_BOT_TARGET and find sbt_BOT_TARGET ground -1 -1 sbt_TargetRange
+        if sbt_BOT_TARGET != 0 and not dead sbt_BOT_TARGET and find sbt_BOT_TARGET ground -1 -1 sbt_PatrolRange
             if inlist sbt_IGNORE_CREATURES sbt_BOT_TARGET
                 @setvar! sbt_BOT_TARGET 0
             elseif noto sbt_BOT_TARGET = "friend" or noto sbt_BOT_TARGET = "innocent" or noto sbt_BOT_TARGET = "invulnerable"
@@ -709,14 +711,37 @@ while not dead
         endif
     endif
 
-    # --- Patrol: pets go in once, then guard for the rest of the fight ---
+    # --- Patrol (roro's code from the Bow Tamer Bot) ---
     if sbt_Pets != 0 and followers = 0
         @setvar! sbt_Pets 0
     endif
     if sbt_UsePatrol = 1 and followers > 0
-        # On patrol: have they reached the monster? Razor only sees how far
-        # a pet is from you, so they are there when a pet is about as far
-        # away as the monster.
+        # A new fight: send the pets in, once
+        if sbt_TargetValid = 1 and sbt_Pets != 2 and sbt_Pets != 3
+            if targetexists
+                hotkey "Cancel Current Target"
+            endif
+            while insysmsg "Target cannot be seen"
+            endwhile
+            say "ALL PATROL" 128
+            wft 1000
+            target sbt_BOT_TARGET
+            getlabel backpack sbt_Ping
+            if insysmsg "Target cannot be seen"
+                # Not sent: another one next time
+                if sbt_SkipBlocked = 1
+                    pushlist sbt_PROVO_SKIP sbt_BOT_TARGET
+                endif
+            else
+                @setvar! sbt_PatrolT sbt_BOT_TARGET
+                @setvar! sbt_Pets 2
+                settimer sbt_PatrolTimer 0
+            endif
+        endif
+
+        # The pets are in: All Guard Me for the rest of the fight. Razor only
+        # sees how far a pet is from you, so they are in when a pet is about
+        # as far away as the monster.
         if sbt_Pets = 2 and timer sbt_PatrolTimer >= 500
             @setvar! sbt_There 0
             if dead sbt_PatrolT or timer sbt_PatrolTimer >= sbt_PatrolMaxTime
@@ -725,88 +750,41 @@ while not dead
                 @setvar! sbt_There 1
             elseif not find sbt_MyPet ground -1 -1 18
                 // no pet in view to go by
-            elseif find sbt_PatrolT ground -1 -1 6
+            elseif find sbt_PatrolT ground -1 -1 7
                 if not find sbt_MyPet ground -1 -1 3
                     @setvar! sbt_There 1
                 endif
-            elseif find sbt_PatrolT ground -1 -1 10
-                if not find sbt_MyPet ground -1 -1 7
-                    @setvar! sbt_There 1
-                endif
-            elseif find sbt_PatrolT ground -1 -1 14
-                if not find sbt_MyPet ground -1 -1 11
-                    @setvar! sbt_There 1
-                endif
-            elseif not find sbt_MyPet ground -1 -1 15
+            elseif not find sbt_MyPet ground -1 -1 7
                 @setvar! sbt_There 1
             endif
             if sbt_There = 1
-                say "All Guard Me"
+                say "All Guard Me" 128
                 @setvar! sbt_Pets 3
                 settimer sbt_PatrolTimer 0
             endif
         endif
 
-        # On guard: the fight is over after 3 seconds without a target.
-        # A far monster counts while the pets are still out there.
+        # The fight is over after 3 seconds without a target
         if sbt_Pets = 3
             if sbt_TargetValid = 1
-                settimer sbt_PatrolTimer 0
-            elseif not dead sbt_PatrolT and find sbt_PatrolT ground -1 -1 sbt_PatrolRange and not find sbt_MyPet ground -1 -1 4
                 settimer sbt_PatrolTimer 0
             elseif timer sbt_PatrolTimer >= 3000
                 @setvar! sbt_Pets 0
             endif
         endif
-
-        # A new fight: one All Patrol, close or far
-        if sbt_Fight = 1 and sbt_Pets != 2 and sbt_Pets != 3 and not targetexists and not findbuff PVP
-            @setvar! sbt_PatrolT 0
-            if sbt_TargetValid = 1
-                @setvar! sbt_PatrolT sbt_BOT_TARGET
-            else
-                hotkey "Next Non-Friendly Monster Target"
-                @setvar! sbt_BOT_LT lasttarget
-                @setvar! sbt_Try lasttarget
-                if sbt_Try = 0 or dead sbt_Try or not find sbt_Try ground -1 -1 sbt_PatrolRange
-                    // nobody
-                elseif inlist sbt_IGNORE_CREATURES sbt_Try or inlist sbt_PROVO_SKIP sbt_Try
-                    // skipped
-                elseif noto sbt_Try = "friend" or noto sbt_Try = "innocent" or noto sbt_Try = "invulnerable"
-                    // not attackable
-                else
-                    getlabel sbt_Try sbt_TryDesc
-                    if "(summoned" in sbt_TryDesc or "(bonded" in sbt_TryDesc or "(tame" in sbt_TryDesc
-                        pushlist sbt_IGNORE_CREATURES sbt_Try
-                    else
-                        @setvar! sbt_PatrolT sbt_Try
-                    endif
-                endif
-            endif
-            if sbt_PatrolT != 0
-                say "All Patrol"
-                wft 500
-                if targetexists
-                    target sbt_PatrolT
-                    @setvar! sbt_BOT_LT sbt_PatrolT
-                    @setvar! sbt_Pets 2
-                    settimer sbt_PatrolTimer 0
-                endif
-            endif
-        endif
-
-        # Nothing to fight: back to you
         if sbt_Fight = 0 and sbt_Pets != 1
             @setvar! sbt_Pets 0
         endif
-        if sbt_Pets = 0
-            say "All Follow Me"
-            wait 350
-            say "All Guard Me"
+
+        # Nothing to fight: back to you
+        if sbt_Pets = 0 and sbt_TargetValid = 0
+            say "All Follow Me" 128
+            getlabel backpack sbt_Ping
+            say "All Guard Me" 128
             @setvar! sbt_Pets 1
         endif
 
-        # Learn one of your pets, to see later when it has arrived
+        # Learn one of your pets, to see later when it is in
         if sbt_Pets = 1 and sbt_TargetValid = 0 and timer sbt_MyPetTimer >= 10000 and not find sbt_MyPet ground -1 -1 18
             settimer sbt_MyPetTimer 0
             hotkey "Next Friendly Monster Target"
@@ -818,6 +796,11 @@ while not dead
                 endif
             endif
         endif
+    endif
+
+    # Attack and bard skills keep their own range
+    if sbt_TargetValid = 1 and not find sbt_BOT_TARGET ground -1 -1 sbt_TargetRange
+        @setvar! sbt_TargetValid 0
     endif
 
     # --- Pets re-attack the current target ---
@@ -1252,23 +1235,15 @@ while not dead
                 @setvar! sbt_There 1
             elseif not find sbt_MyPet ground -1 -1 18
                 // no pet in view to go by
-            elseif find sbt_PatrolT ground -1 -1 6
+            elseif find sbt_PatrolT ground -1 -1 7
                 if not find sbt_MyPet ground -1 -1 3
                     @setvar! sbt_There 1
                 endif
-            elseif find sbt_PatrolT ground -1 -1 10
-                if not find sbt_MyPet ground -1 -1 7
-                    @setvar! sbt_There 1
-                endif
-            elseif find sbt_PatrolT ground -1 -1 14
-                if not find sbt_MyPet ground -1 -1 11
-                    @setvar! sbt_There 1
-                endif
-            elseif not find sbt_MyPet ground -1 -1 15
+            elseif not find sbt_MyPet ground -1 -1 7
                 @setvar! sbt_There 1
             endif
             if sbt_There = 1
-                say "All Guard Me"
+                say "All Guard Me" 128
                 @setvar! sbt_Pets 3
                 settimer sbt_PatrolTimer 0
             endif
