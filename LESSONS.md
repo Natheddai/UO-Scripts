@@ -3,6 +3,7 @@
 Compiled 11 Dec 2026 from building and testing the farm-loop and dexxer scripts with Sir.
 Updated 12 Dec 2026 with what the Outlands Razor source, the wiki and released scripts settle.
 Second pass 12 Dec 2026: a wide study of released scripts, with no tests asked of Sir.
+Third pass 31 Dec 2026: taming and barding, and how fast a script can run, from the tribard tamer script.
 Each lesson says where it comes from:
 
 - **[game]**: Sir ran it on Outlands and saw the result.
@@ -102,6 +103,25 @@ Each lesson says where it comes from:
 - A `waitforgump id 5000` in the main loop can freeze a combat script for 5 s whenever that gump
   is closed. Use short waits and a timer. [game]
 
+### How fast a script runs
+- Razor runs one statement per 25 ms tick. An `if` that is false still costs two ticks (`if` and
+  `endif`). One long `if/elseif` chain costs two ticks in all when nothing applies, so a main loop
+  is best built from a few chains, most urgent first. [src]
+- `getlabel` is the slow one: it waits for the server's answer (up to 2 s), then a further 0.5 s
+  for more lines. On a human-bodied creature it never gets an answer, and `find` skips those. Read
+  labels only when the answer is needed, never on every pass. [src]
+- `hotkey "Target Closest/Next ..."` works inside the client and sets the last target at once, so it
+  needs no wait for the server after it. [src]
+- `and` / `or` are read strictly left to right, with no precedence, and every part is evaluated.
+  `A and B or C` means `(A and B) or C`. [src]
+- `<` and `>` with a variable on the left compare text, not numbers. Put the number expression
+  (`timer`, `diffhits`, `counttype`, `list`) on the left. [src]
+- `insysmsg` removes the message it finds, so the order of checks matters. [src]
+- `break` / `continue` inside an `if` leave a scope open. A flag in the `while` line is safer. [src]
+- Lists, timers and `@setvar!` variables live until Razor closes. Set up state once, behind a
+  `timerexists` check, if another script can restart this one. [src]
+- `bandaging`, `casting` and `cooldown` are newer than the 2022 source, but released scripts use them. [ref]
+
 ## 3. Outlands game facts the scripts rely on
 
 - **Guild house tile:** repair bench (double-click), Magic Item Vault (menu 0, target self, takes
@@ -146,6 +166,23 @@ Each lesson says where it comes from:
   [doc: [Dual Wielding codex](https://wiki.uooutlands.com/Template:DualWieldingCodex)]
 - **Resource maps:** Ore Map, Lumber Map, Fishing Map, Skinning Map, each with a material tier. [doc: [Resource Maps](https://wiki.uooutlands.com/Resource_Maps)]
 
+- **Pet commands:** All Kill sends pets at one target. All Patrol sends them to the spot you target
+  and they attack any enemy they meet. All Guard only hits back. All Follow doesn't attack.
+  [doc: [Follower Commands](https://wiki.uooutlands.com/Follower_Commands), 30 May 2025] Three released scripts say
+  "All Patrol" and target the monster: roro's Bow Tamer Bot, dennozz's Auto Mage Attacker, Bapeth's
+  map trap script (on self). [ref]
+- **Shepherd's crook:** since the 13 Jan 2025 patch, followers get the Herding bonus as long as a
+  crook is activated in pack or hand, so an occasional check is enough. [doc]
+- **Barding cooldowns:** 5 s between barding skills. Peace and provo wait 10 s after a success. Songs
+  have their own 10 s. [doc + ref: Bapeth's and Jaseowns' cooldown files]
+- **Barding bonuses:** discord gets +25 skill on a provoked or pacified target, peace +25 on a
+  provoked or discorded one, provo +12.5 for each barded target. A creature that is discorded and
+  also pacified or provoked takes 15% more damage from everyone. Peace and provo on the same
+  creature replace each other. [doc: wiki Discordance, Peacemaking, Provocation]
+- **Area peace** lasts only 2 s, within 8 tiles. Peace on one target lasts much longer. [doc]
+- **Creature labels** show "provoked", "pacified" and "discord...", and "(bonded", "(tame" or
+  "(summoned" on pets. [ref: Jaseowns, Artemis, Hayes, ProMess]
+
 ## 4. How Sir wants to work
 
 - Start small, never guess, and name the source.
@@ -172,6 +209,7 @@ Each lesson says where it comes from:
 | distro-loot | Works in game. Everything Sir had was sent, the skinning map included. 12 Dec: loose items only (keeper pouches left alone), rares by type ID from nev0r's list, arcane scrolls sent, empty check as in released scripts |
 | recycle-while-farming | Sir's Jaseowns script with Sir's keep levels, in use. 12 Dec: loose items only, weapons in hand never broken down, dual wield and throwing weapons from Jase's 6/01/2026 version, arcane scrolls no longer dropped |
 | dexxer 1.4.13 | 1.4.12 worked in game (better survival, stays on target, a bit snappier). 1.4.13 uses Knightly instead of Knave (Sir's choice, 11 Dec), not tested yet |
+| tribard/shagrath_bardtamer_helper 2.0 | Not run in game. Rework of Shagrath 1.3.1 (31 Dec): All Patrol, bard skills in the order that gives the bonuses, healing not held up by label reads. Checked only against a copy of Razor's 2022 script engine with a made-up fight |
 | travel-next-spot | Not tested: farm runes farm1 to farm3 not set up yet. 12 Dec: recalls again if interrupted |
 | red-escape-block, quick-escape-gate | Not tested. 12 Dec: red escape recalls to HOA GH and again if interrupted. Its detection matches Glacier 4.0.2 exactly |
 
@@ -212,6 +250,9 @@ From the wide study of released scripts (second pass, 12 Dec):
 3. Red escape and the dungeon gate escape, tested in a safe spot.
 4. Whether staff consider auto recall on reds within rule 3.3. Only staff can answer this.
 5. Whether Knightly is unlocked on Sir's Dual Wielding codex.
+6. Tribard tamer 2.0, guesses that only play can confirm: how patrol treats pacified and provoked monsters,
+   the 10 s repeat of the order, calling pets back after 3 s, and single-target emergency peace
+   in place of area peace.
 
 ### Still open, no source settles it
 1. Rares newer than nev0r's list. Typing `>item` in chat and targeting the item makes Razor print

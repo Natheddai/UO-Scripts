@@ -16,6 +16,7 @@ See the shard's Code of Conduct and Shard Rules: https://uooutlands.com/?p=1609
 | `scripts/train-hiding.razor` | Trains Hiding until a goal you set | Loops (skill training only) |
 | `scripts/farm-loop/` | Travel, drop-off, breakdown and red escape scripts for farming; start with `SETUP.md` | Once per key press |
 | `scripts/dexxer/dexxer.razor` | Sir's melee Chivalry dexxer (Jaseowns-based), tuned | Loops while you play |
+| `scripts/tribard/shagrath_bardtamer_helper.razor` | Tribard tamer helper, v2.0 of Shagrath's 1.3.1; goes in `Scripts\PVM\Bard` | Loops while you play |
 
 Item names in `findtype` must match the item's base art name (see `LESSONS.md`); if they don't,
 use the item's graphic ID.
