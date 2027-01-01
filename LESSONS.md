@@ -190,11 +190,14 @@ Each lesson says where it comes from:
   pulls pets out of a fight before they guard. The wiki doesn't say that guard follows. Guard ends on
   recall or level change, and pets then follow. [ref + doc]
 - **Patrol range:** the wiki gives no limit. The target can be a spot on the ground. [doc]
-- **Patrol and peace:** pets on patrol stop attacking a pacified monster, pets on guard don't. So patrol once to get
-  them in, then All Guard for the rest of the fight, and no peace before that. [game: Sir, 31 Dec 2026]
+- **Patrol and peace:** pets on patrol stop attacking a pacified monster, pets on guard don't. So All Patrol on a
+  target, then All Guard, and no peace before that. [game: Sir, 31 Dec 2026]
+- **One patrol per fight is not enough:** 2.3 sent one and then stayed on guard. Sir: "it's not patrolling in correctly,
+  and it's certainly not saying guard me after". Send it for every new target, as roro does, and say guard after a
+  fixed time. [game: the failure. The cause is my reading]
 - **All Kill from close up:** the monster attacks you first when you are in its range. [doc: wiki Animal Taming]
-- **Have the pets arrived?** Razor only gives distances from you. `find pet ground -1 -1 N` against the same for the
-  monster shows when a pet is about as far away. "Next Friendly Monster Target" finds a pet. [ref + src, rule is mine]
+- **Have the pets arrived?** Razor only gives distances from you, so a script can't see it directly. Judging it by the
+  pet's distance went wrong in 2.3, so use a fixed time. [game + src]
 - **Shepherd's crook:** since the 13 Jan 2025 patch, followers get the Herding bonus as long as a
   crook is activated in pack or hand, so an occasional check is enough. [doc]
 - **Barding cooldowns:** 5 s between barding skills. Peace and provo wait 10 s after a success. Songs
@@ -238,7 +241,7 @@ Each lesson says where it comes from:
 | distro-loot | Works in game. Everything Sir had was sent, the skinning map included. 12 Dec: loose items only (keeper pouches left alone), rares by type ID from nev0r's list, arcane scrolls sent, empty check as in released scripts |
 | recycle-while-farming | Sir's Jaseowns script with Sir's keep levels, in use. 12 Dec: loose items only, weapons in hand never broken down, dual wield and throwing weapons from Jase's 6/01/2026 version, arcane scrolls no longer dropped |
 | dexxer 1.4.13 | 1.4.12 worked in game (better survival, stays on target, a bit snappier). 1.4.13 uses Knightly instead of Knave (Sir's choice, 11 Dec), not tested yet |
-| tribard/shagrath_bardtamer_helper 2.3 | Made from the original 1.3.1, which Sir says "worked pretty darn well". 2.0 to 2.2 were rewrites: each did better in simulation and Sir died with them in game, so they are dropped. Added to 1.3.1, each with a switch: roro's own patrol code (12 tiles, works in play says Sir), sent once per fight, then All Guard Me, next target when the closest is a pet or out of sight, shorter provo partner search, target name read once, no-potion warning. With the switches off it takes the same steps as 1.3.1 in the script engine. Not run in game |
+| tribard/shagrath_bardtamer_helper 2.4 | Made from the original 1.3.1, which Sir says "worked pretty darn well". 2.0 to 2.2 were rewrites: each did better in simulation and Sir died with them in game, so they are dropped. Added to 1.3.1, each with a switch: roro's own patrol code (12 tiles, works in play says Sir), sent for every new target, then All Guard Me after 3 s, next target when the closest is a pet or out of sight, shorter provo partner search, target name read once, no-potion warning. Sir on 2.3 (31 Dec): "Feels better though", but the patrol was wrong and guard never came. 2.4 fixes those two and has not been run in game. In the script engine all 299 patrols were followed by guard, usually about 5 s later because the loop is long |
 | travel-next-spot | Not tested: farm runes farm1 to farm3 not set up yet. 12 Dec: recalls again if interrupted |
 | red-escape-block, quick-escape-gate | Not tested. 12 Dec: red escape recalls to HOA GH and again if interrupted. Its detection matches Glacier 4.0.2 exactly |
 
@@ -279,8 +282,7 @@ From the wide study of released scripts (second pass, 12 Dec):
 3. Red escape and the dungeon gate escape, tested in a safe spot.
 4. Whether staff consider auto recall on reds within rule 3.3. Only staff can answer this.
 5. Whether Knightly is unlocked on Sir's Dual Wielding codex.
-6. Tribard tamer 2.3, guesses: how far the server lets a patrol go, and whether the sign that pets have arrived
-   comes at the right moment.
+6. Tribard tamer 2.4, guess: whether 3 seconds between All Patrol and All Guard Me fits every distance.
 
 ### Still open, no source settles it
 1. Rares newer than nev0r's list. Typing `>item` in chat and targeting the item makes Razor print
