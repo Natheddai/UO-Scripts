@@ -185,6 +185,10 @@ Each lesson says where it comes from:
   take 5 s. They reach pets within 2 tiles only, and using them again too early cancels the heal under way.
   Still better per second than a self bandage with Veterinary (half effect, 10 to 15 s). [doc: wiki Veterinary,
   [14 Aug 2023 patch](https://uooutlands.com/news/patch-august-14-taming-overhaul-and-more/)]
+- **Guard and follow:** released scripts leave pets on "All Guard Me" while the player walks around (Glacier, Bapeth,
+  Artemis), so guarding pets follow. roro says "All Follow Me" first and "All Guard Me" a moment later, which
+  pulls pets out of a fight before they guard. The wiki doesn't say that guard follows. Guard ends on
+  recall or level change, and pets then follow. [ref + doc]
 - **Patrol range:** the wiki gives no limit. The target can be a spot on the ground. [doc]
 - **Shepherd's crook:** since the 13 Jan 2025 patch, followers get the Herding bonus as long as a
   crook is activated in pack or hand, so an occasional check is enough. [doc]
@@ -226,7 +230,7 @@ Each lesson says where it comes from:
 | distro-loot | Works in game. Everything Sir had was sent, the skinning map included. 12 Dec: loose items only (keeper pouches left alone), rares by type ID from nev0r's list, arcane scrolls sent, empty check as in released scripts |
 | recycle-while-farming | Sir's Jaseowns script with Sir's keep levels, in use. 12 Dec: loose items only, weapons in hand never broken down, dual wield and throwing weapons from Jase's 6/01/2026 version, arcane scrolls no longer dropped |
 | dexxer 1.4.13 | 1.4.12 worked in game (better survival, stays on target, a bit snappier). 1.4.13 uses Knightly instead of Knave (Sir's choice, 11 Dec), not tested yet |
-| tribard/shagrath_bardtamer_helper 2.1 | 2.0 failed in game on 31 Dec: Sir died fast, potions and healing came too late, patrol was too short, barding "meh at best". 2.1 is a rewrite of the fight logic: health first and never held up, far targets, scouting, bard skills on what is near first. Not run in game. In a made-up fight with 4 and 5 monsters hitting back (384 runs each) it died 45 times, 2.0 111 times and 1.3.1 255 times |
+| tribard/shagrath_bardtamer_helper 2.2 | 2.2: no scouting (Sir's choice, 31 Dec: "they should all follow, or all guard when not on patrol"), pets are called with follow then guard at every end of a patrol. 2.0 failed in game on 31 Dec: Sir died fast, potions and healing came too late, patrol was too short, barding "meh at best". 2.1 is a rewrite of the fight logic: health first and never held up, far targets, scouting, bard skills on what is near first. Not run in game. In a made-up fight with 4 and 5 monsters hitting back (384 runs each) it died 45 times, 2.0 111 times and 1.3.1 255 times |
 | travel-next-spot | Not tested: farm runes farm1 to farm3 not set up yet. 12 Dec: recalls again if interrupted |
 | red-escape-block, quick-escape-gate | Not tested. 12 Dec: red escape recalls to HOA GH and again if interrupted. Its detection matches Glacier 4.0.2 exactly |
 
@@ -267,7 +271,7 @@ From the wide study of released scripts (second pass, 12 Dec):
 3. Red escape and the dungeon gate escape, tested in a safe spot.
 4. Whether staff consider auto recall on reds within rule 3.3. Only staff can answer this.
 5. Whether Knightly is unlocked on Sir's Dual Wielding codex.
-6. Tribard tamer 2.1, guesses that only play can confirm: which of the 2.0 faults did the most harm, how far
+6. Tribard tamer 2.2, guesses that only play can confirm: which of the 2.0 faults did the most harm, how far
    the server lets a patrol go, how patrol treats pacified and provoked monsters, and whether pets called
    back with All Guard Me help in time.
 
