@@ -122,6 +122,16 @@ Each lesson says where it comes from:
   `timerexists` check, if another script can restart this one. [src]
 - `bandaging`, `casting` and `cooldown` are newer than the 2022 source, but released scripts use them. [ref]
 
+- Never block on the server in a script that keeps someone alive. Use an open skill or order as a state
+  ("waiting for the cursor", "waiting for the answer") and look at it once per pass, with health first.
+  Version 2.0 of the tribard tamer waited up to several seconds per bard skill, and Sir died with it. [game + src]
+- Count a potion as used only once one is gone from the pack, or "potion satchel used" shows. Starting a
+  10 s timer on the click alone locks healing when the server refuses the click. [ref: Glacier, Jaseowns]
+- "You must wait" also matches the item delay message. For skills, look for "use another skill". [ref]
+- Hotkeys "Target Closest ..." look 12 tiles far. "Next ..." looks as far as the client sees (18), so
+  only "Next" finds far monsters. Both skip human bodies when they say "Monster". [src]
+- Numbers in variables compare as text with `<` and `>=`: "10" is less than "9". Use `=` for codes. [src]
+
 ## 3. Outlands game facts the scripts rely on
 
 - **Guild house tile:** repair bench (double-click), Magic Item Vault (menu 0, target self, takes
@@ -171,6 +181,11 @@ Each lesson says where it comes from:
   [doc: [Follower Commands](https://wiki.uooutlands.com/Follower_Commands), 30 May 2025] Three released scripts say
   "All Patrol" and target the monster: roro's Bow Tamer Bot, dennozz's Auto Mage Attacker, Bapeth's
   map trap script (on self). [ref]
+- **Vet supplies on yourself** heal at 25% of a bandage (about 18 points for this build, my sum) and
+  take 5 s. They reach pets within 2 tiles only, and using them again too early cancels the heal under way.
+  Still better per second than a self bandage with Veterinary (half effect, 10 to 15 s). [doc: wiki Veterinary,
+  [14 Aug 2023 patch](https://uooutlands.com/news/patch-august-14-taming-overhaul-and-more/)]
+- **Patrol range:** the wiki gives no limit. The target can be a spot on the ground. [doc]
 - **Shepherd's crook:** since the 13 Jan 2025 patch, followers get the Herding bonus as long as a
   crook is activated in pack or hand, so an occasional check is enough. [doc]
 - **Barding cooldowns:** 5 s between barding skills. Peace and provo wait 10 s after a success. Songs
@@ -199,6 +214,8 @@ Each lesson says where it comes from:
 - I listed category names from the wiki ("resource map") as if they were item names.
 - I built a loot-bag design before checking how Sir loots (Gridloot fills the backpack).
 - I put a `;` in a comment and broke the dexxer.
+- I called tribard tamer 2.0 faster because one round was quicker in a simulation where nothing hit back.
+  Test survival against monsters that hit, and compare versions on deaths.
 
 ## 6. Where each script stands
 
@@ -209,7 +226,7 @@ Each lesson says where it comes from:
 | distro-loot | Works in game. Everything Sir had was sent, the skinning map included. 12 Dec: loose items only (keeper pouches left alone), rares by type ID from nev0r's list, arcane scrolls sent, empty check as in released scripts |
 | recycle-while-farming | Sir's Jaseowns script with Sir's keep levels, in use. 12 Dec: loose items only, weapons in hand never broken down, dual wield and throwing weapons from Jase's 6/01/2026 version, arcane scrolls no longer dropped |
 | dexxer 1.4.13 | 1.4.12 worked in game (better survival, stays on target, a bit snappier). 1.4.13 uses Knightly instead of Knave (Sir's choice, 11 Dec), not tested yet |
-| tribard/shagrath_bardtamer_helper 2.0 | Not run in game. Rework of Shagrath 1.3.1 (31 Dec): All Patrol, bard skills in the order that gives the bonuses, healing not held up by label reads. Checked only against a copy of Razor's 2022 script engine with a made-up fight |
+| tribard/shagrath_bardtamer_helper 2.1 | 2.0 failed in game on 31 Dec: Sir died fast, potions and healing came too late, patrol was too short, barding "meh at best". 2.1 is a rewrite of the fight logic: health first and never held up, far targets, scouting, bard skills on what is near first. Not run in game. In a made-up fight with 4 and 5 monsters hitting back (384 runs each) it died 45 times, 2.0 111 times and 1.3.1 255 times |
 | travel-next-spot | Not tested: farm runes farm1 to farm3 not set up yet. 12 Dec: recalls again if interrupted |
 | red-escape-block, quick-escape-gate | Not tested. 12 Dec: red escape recalls to HOA GH and again if interrupted. Its detection matches Glacier 4.0.2 exactly |
 
@@ -250,9 +267,9 @@ From the wide study of released scripts (second pass, 12 Dec):
 3. Red escape and the dungeon gate escape, tested in a safe spot.
 4. Whether staff consider auto recall on reds within rule 3.3. Only staff can answer this.
 5. Whether Knightly is unlocked on Sir's Dual Wielding codex.
-6. Tribard tamer 2.0, guesses that only play can confirm: how patrol treats pacified and provoked monsters,
-   the 10 s repeat of the order, calling pets back after 3 s, and single-target emergency peace
-   in place of area peace.
+6. Tribard tamer 2.1, guesses that only play can confirm: which of the 2.0 faults did the most harm, how far
+   the server lets a patrol go, how patrol treats pacified and provoked monsters, and whether pets called
+   back with All Guard Me help in time.
 
 ### Still open, no source settles it
 1. Rares newer than nev0r's list. Typing `>item` in chat and targeting the item makes Razor print

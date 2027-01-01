@@ -1,23 +1,24 @@
 #####################################################################
-# SHAGRATH BARDTAMER HELPER  v2.0
+# SHAGRATH BARDTAMER HELPER  v2.1
 # Author: Shagrath (v1.3.1)
-# v2.0: reworked edit, with the patrol idea from roro's Bow Tamer Bot
+# v2.x: reworked edit, with the patrol idea from roro's Bow Tamer Bot
 # Shard: UO Outlands - Razor (ClassicUO)
 #
 # Build: Animal Lore 120, Animal Taming 120, Herding 120, Veterinary 120,
 #        Provocation 80, Discordance 80, Peacemaking 80
 # Links: Effective Barding Skill +30, Follower Damage +19%
 #
-# WHAT IT DOES
-# Always on:
-#   vet supplies, potions, food, red pouch, weight, bard songs,
-#   shepherd crook, emergency peace when your HP drops
-# Out of war mode only:
-#   moves loose valuables into a red trapped pouch
-# In war mode only:
-#   picks a target, sends the pets on patrol to it, then provocation,
-#   discordance and peacemaking. Calls the pets back to guard you when
-#   nothing is left or when you leave war mode.
+# WHAT IT DOES, in this order
+#   1. Keeps you alive: cure, heal potion, vet supplies. This is checked
+#      between every two steps, and no bard skill or pet order holds it up.
+#   2. When you are hurt: bard skills go only on monsters close to you,
+#      and the pets are called back to guard you.
+#   3. Pets: a monster next to you comes first. When nothing is close,
+#      they patrol to the far monsters on your screen (18 tiles), and
+#      scout 14 tiles around you when no monster is in sight.
+#   4. Bard skills: first on what is near you, then on the pets' target.
+#   5. Chores: pouch, songs, crook, food, weight, weapon.
+#   Out of war mode: moves loose valuables into a red trapped pouch.
 #
 # SUITE (optional mouse keys, same folder):
 #   sbt_discord, sbt_peace, sbt_peace_area, sbt_provo, sbt_provo_auto
@@ -27,7 +28,8 @@
 #   Paste over shagrath_bardtamer_helper.razor in Scripts\PVM\Bard.
 #   Another folder: edit the pushlist sbt_Main line after the settings.
 #
-# TANKS AND TAMING
+# GOOD TO KNOW
+#   Vet supplies reach pets within 2 tiles of you only.
 #   Patrol makes pets attack every enemy on the way. When you look for
 #   pets to tame, set sbt_PetOrder to 2 so they attack one target only.
 #####################################################################
@@ -41,34 +43,58 @@
 @setvar! sbt_StopWhenHidden 1
 # 1 = all messages, 0 = only critical messages
 @setvar! sbt_Noise 1
+@setvar! sbt_ShowTargetMarker 1
+
+# --- Staying alive (all values are lost hit points) ---
+@setvar! sbt_UseCurePotion 1
+# Heal potion. It gives 20 to 40, and has a 10 second cooldown
+@setvar! sbt_UseHealPotion 1
+@setvar! sbt_HealHpDiff 25
+# Bard skills go only on monsters close to you
+@setvar! sbt_UseEmergencyPeace 1
+@setvar! sbt_EmergencyPeaceDiffHits 25
+# Pets are called back to guard you
+@setvar! sbt_PetsGuardHpDiff 40
+# Warning over your head
+@setvar! sbt_LowHpWarnDiff 55
+# Vet supplies heal you too, in 5 seconds
+@setvar! sbt_UseVetSupplies 1
 
 # --- Pets (war mode) ---
-# 1 = All Patrol at the target, 2 = All Kill, 3 = attack only (as v1.3.1)
+# 1 = All Patrol, 2 = All Kill, 3 = attack only (as v1.3.1)
 @setvar! sbt_PetOrder 1
+# A monster this close to you always comes first
+@setvar! sbt_ThreatRange 4
+# How far away a monster may be. 18 is the edge of Razor's view
+@setvar! sbt_TargetRange 18
+# Patrol around you when no monster is in sight
+@setvar! sbt_PatrolScout 1
 # Repeat the order on the same target after this long
 @setvar! sbt_ReissueAttackCD 10000
-# Call the pets back with All Follow Me and All Guard Me
+# Call the pets back when nothing is left, or when you leave war mode
 @setvar! sbt_PetsComeBack 1
-# ... after this long without any target
-@setvar! sbt_PetsComeBackCD 3000
 
-# --- Healing and items ---
-@setvar! sbt_UseVetSupplies 1
-@setvar! sbt_VetSuppliesCD 2500
-@setvar! sbt_UseItemCD 750
+# --- Bard skills (war mode) ---
+@setvar! sbt_UseDiscord 1
+@setvar! sbt_UsePeace 1
+@setvar! sbt_UseProvo 1
+# How far away a creature may be for a bard skill
+@setvar! sbt_BardRange 10
+# Shared delay between two bard skills
+@setvar! sbt_BardSkillCD 5000
+# Peace and provo each wait this long after a success
+@setvar! sbt_PeaceCD 10300
+@setvar! sbt_ProvoCD 10300
+# An effect is taken as active this long, then the label is checked
+@setvar! sbt_EffectCD 12000
 
-# --- Potions ---
-@setvar! sbt_UseCurePotion 1
-@setvar! sbt_CureHpDiff 1
-@setvar! sbt_UseHealPotion 1
-@setvar! sbt_HealHpDiff 35
+# --- Other potions and food ---
 @setvar! sbt_UseRefreshPotion 1
 @setvar! sbt_RefreshStamDiff 50
 # Strength and Magic Resist are used only in war mode
 @setvar! sbt_UseStrengthPotion 1
 @setvar! sbt_UseMagicResistPotion 1
-
-# --- Food buff (eats from a tray in the backpack) ---
+# Eats from a tray in the backpack
 @setvar! sbt_UseFood 1
 
 # --- Red pouch ---
@@ -105,48 +131,6 @@
 @setvar! sbt_KeepCrookActive 1
 @setvar! sbt_CrookCheckCD 20000
 
-# --- Targeting (war mode) ---
-@setvar! sbt_TargetRange 10
-@setvar! sbt_ShowTargetMarker 1
-@setvar! sbt_TargetMarkerCD 2000
-
-# --- Barding (war mode) ---
-@setvar! sbt_UseDiscord 1
-@setvar! sbt_UsePeace 1
-@setvar! sbt_UseProvo 1
-# 1 = provo first: discord then gets +25 barding skill on that target
-# 0 = discord first: provo then gets +12.5 barding skill
-@setvar! sbt_ProvoFirst 1
-# Shared delay between two barding skills
-@setvar! sbt_BardSkillCD 5000
-# Peace and provo each wait this long after a success
-@setvar! sbt_PeaceCD 10500
-@setvar! sbt_ProvoCD 10500
-# Retry delay after You must wait a few moments
-@setvar! sbt_MustWaitRetryCD 1000
-# How often the target is checked for discorded, pacified and provoked
-@setvar! sbt_StateCD 4000
-# Used only if your client does not show those words on the creature
-@setvar! sbt_DiscordHoldCD 20000
-@setvar! sbt_PeaceHoldCD 15000
-@setvar! sbt_ProvoHoldCD 20000
-
-# --- Provocation partner search ---
-# Max distance from you of the second creature
-@setvar! sbt_ProvoRange 10
-# Wait this long before searching again when no partner is found
-@setvar! sbt_ProvoRetryCD 3000
-# Creatures that cannot be provoked are skipped for this long
-@setvar! sbt_ProvoSkipClearCD 20000
-
-# --- Emergency peace (always on) ---
-@setvar! sbt_UseEmergencyPeace 1
-# Triggers when you have lost at least this many hit points
-@setvar! sbt_EmergencyPeaceDiffHits 60
-# 1 = peace the closest monster (lasts much longer)
-# 0 = area peace on everything near you (2 seconds only)
-@setvar! sbt_EmergencyPeaceSingle 1
-
 #####################################################################
 # END OF SETTINGS
 #####################################################################
@@ -161,84 +145,152 @@ pushlist sbt_Main "Play Script: PVM\Bard\shagrath_bardtamer_helper"
 @clearignore
 clearsysmsg
 createlist sbt_IGNORE_CREATURES
+createlist sbt_KNOWN
 createlist sbt_PROVO_SKIP
 createlist sbt_UNSEEN
-createlist sbt_TRIED
-clearlist sbt_TRIED
 
 # --- Timers and state (made once, kept when a bard key restarts this) ---
-if not timerexists sbt_ReadyTimer
-    overhead "Shagrath BardTamer Helper v2.0" 89
+if not timerexists sbt_ReadyTimer21
+    overhead "Shagrath BardTamer Helper v2.1" 89
     settimer sbt_UseItemTimer 60000
-    settimer sbt_VetSuppliesTimer 60000
+    settimer sbt_CureTimer 60000
     settimer sbt_HealPotTimer 60000
+    settimer sbt_HealTryTimer 60000
+    settimer sbt_VetSuppliesTimer 60000
     settimer sbt_FoodTimer 60000
     settimer sbt_PouchTimer 60000
     settimer sbt_PouchCountTimer 60000
     settimer sbt_WeightWarnTimer 60000
+    settimer sbt_LowHpTimer 60000
+    settimer sbt_NoPotTimer 60000
     settimer sbt_SongTimer 60000
     settimer sbt_CrookCheckTimer 60000
-    settimer sbt_ReissueAttackTimer 60000
-    settimer sbt_TargetMarkerTimer 60000
-    settimer sbt_NoTargetTimer 60000
-    settimer sbt_PickTimer 60000
+    settimer sbt_OrderTimer 60000
+    settimer sbt_HomeTimer 60000
+    settimer sbt_LostTimer 60000
     settimer sbt_BardSkillTimer 60000
     settimer sbt_BardWaitTimer 60000
     settimer sbt_PeaceCdTimer 60000
     settimer sbt_ProvoCdTimer 60000
-    settimer sbt_StateTimer 60000
     settimer sbt_StashTimer 60000
     settimer sbt_StashStepTimer 60000
-    settimer sbt_ProvoRetryTimer 60000
-    settimer sbt_DiscordedTimer 60000
-    settimer sbt_PacifiedTimer 60000
-    settimer sbt_ProvokedTimer 60000
-    settimer sbt_ProvoSkipClearTimer 0
-    settimer sbt_UnseenTimer 0
     settimer sbt_CursorTimer 60000
-    settimer sbt_ResTimer 0
-    settimer sbt_SearchTimer 0
-    @setvar! sbt_BOT_TARGET 0
-    @setvar! sbt_BOT_LT 0
-    @setvar! sbt_DiscordedT 0
-    @setvar! sbt_PacifiedT 0
-    @setvar! sbt_ProvokedT 0
-    @setvar! sbt_TurnTarget 0
-    @setvar! sbt_DiscordTurn 0
+    settimer sbt_MarkerTimer 60000
+    settimer sbt_PetThinkTimer 60000
+    settimer sbt_BardThinkTimer 60000
+    settimer sbt_PhaseTimer 60000
+    settimer sbt_ScanTimer 60000
+    settimer sbt_Disc1Timer 60000
+    settimer sbt_Disc2Timer 60000
+    settimer sbt_PacTimer 60000
+    settimer sbt_ProvTimer 60000
+    settimer sbt_ScoutTimer 60000
+    settimer sbt_ForgetTimer 0
+    settimer sbt_KnownTimer 0
+    @setvar! sbt_PetT 0
     @setvar! sbt_OrderedT 0
+    @setvar! sbt_Near 0
+    @setvar! sbt_Far 0
+    @setvar! sbt_Partner 0
+    @setvar! sbt_BOT_LT 0
+    @setvar! sbt_Disc1T 0
+    @setvar! sbt_Disc2T 0
+    @setvar! sbt_PacT 0
+    @setvar! sbt_Prov1T 0
+    @setvar! sbt_Prov2T 0
     @setvar! sbt_PetsOut 0
-    @setvar! sbt_LabelWorks 0
+    @setvar! sbt_PetsHome 0
+    @setvar! sbt_ScoutStep 0
     @setvar! sbt_StashPouch 0
-    settimer sbt_ReadyTimer 0
+    @setvar! sbt_HealTried 0
+    @setvar! sbt_HealCount 0
+    settimer sbt_ReadyTimer21 0
 endif
+@setvar! sbt_UseItemCD 750
+@setvar! sbt_Phase 0
+@setvar! sbt_Act 0
+@setvar! sbt_Open 0
+@setvar! sbt_Turn 1
+@setvar! sbt_VetIdle 0
+@setvar! sbt_Kind 0
+@setvar! sbt_Check 0
+@setvar! sbt_LateCursor 0
+@setvar! sbt_StashMoved 0
 @setvar! sbt_RedPouchCountTotal 0
 @setvar! sbt_CurrentRightHandWeapon 0
 @setvar! sbt_CurrentLeftHandWeapon 0
 @setvar! sbt_SeenRight 0
 @setvar! sbt_SeenLeft 0
-@setvar! sbt_BARD_TARGET1 0
-@setvar! sbt_BARD_TARGET2 0
-@setvar! sbt_HasDiscord 0
-@setvar! sbt_HasCrowd 0
-@setvar! sbt_PickNext 0
-@setvar! sbt_LateCursor 0
-@setvar! sbt_StashMoved 0
+@setvar! sbt_BardT 0
+@setvar! sbt_BardP 0
+@setvar! sbt_Hurt 0
+@setvar! sbt_Crowd 0
+@setvar! sbt_Disc 0
 
 #####################################################################
 # MAIN LOOP
-# Razor runs one line about every 25 ms, so each block below is a single
-# if / elseif chain: it does the most urgent thing that is due and moves
-# on. That is what keeps healing quick during a fight, so the loop has no
-# extra wait at its end.
+# Razor runs one line about every 25 ms, so each block is a single
+# if / elseif chain that does one thing and moves on. Nothing waits for
+# the server: an open skill is remembered in sbt_Phase and looked at
+# again on the next pass, after your health.
 #####################################################################
 while not dead
 
-    # This pass's action: 1 provo, 2 discord, 3 peace, 4 emergency peace,
-    # 5 to 7 songs, 8 call the pets back, 9 send the pets
-    @setvar! sbt_Act 0
+    # --- Block 1: your health ---
+    if poisoned and sbt_UseCurePotion = 1 and timer sbt_CureTimer >= 1000 and timer sbt_UseItemTimer >= 500 and findtype 3847 self as sbt_Potion
+        dclick sbt_Potion
+        settimer sbt_CureTimer 0
+        settimer sbt_UseItemTimer 0
 
-    # --- Block 1: urgent things and small chores, one per pass ---
-    if hidden and sbt_StopWhenHidden = 1
+    # A heal potion counts as used only when one is gone. If the server
+    # refused it, it is tried again right away.
+    elseif sbt_HealTried = 1 and insysmsg "potion satchel used"
+        @setvar! sbt_HealTried 0
+        settimer sbt_HealPotTimer 0
+    elseif sbt_HealTried = 1 and counttype 3852 self != sbt_HealCount
+        @setvar! sbt_HealTried 0
+        settimer sbt_HealPotTimer 0
+    elseif diffhits >= sbt_HealHpDiff and sbt_UseHealPotion = 1 and timer sbt_HealPotTimer >= 9800 and timer sbt_HealTryTimer >= 1000 and timer sbt_UseItemTimer >= 500 and findtype 3852 self as sbt_Potion
+        if counttype 3852 self as sbt_HealCount
+        endif
+        dclick sbt_Potion
+        @setvar! sbt_HealTried 1
+        settimer sbt_HealTryTimer 0
+        settimer sbt_UseItemTimer 0
+
+    # Vet supplies: you and the pets within 2 tiles. Using them again
+    # too early would cancel the heal that is under way.
+    elseif insysmsg "You finish using veterinary" or timer sbt_VetSuppliesTimer >= 5300 and not bandaging and sbt_UseVetSupplies = 1 and timer sbt_UseItemTimer >= 500 and findtype 25750 backpack as sbt_VetSupply
+        dclick sbt_VetSupply
+        settimer sbt_VetSuppliesTimer 0
+        settimer sbt_UseItemTimer 0
+    elseif insysmsg "do not require healing"
+        settimer sbt_VetSuppliesTimer 1300
+        @setvar! sbt_VetIdle 1
+    elseif sbt_VetIdle = 1 and diffhits >= 3
+        settimer sbt_VetSuppliesTimer 60000
+        @setvar! sbt_VetIdle 0
+
+    elseif diffhits >= sbt_LowHpWarnDiff and timer sbt_LowHpTimer >= 2000
+        overhead "- LOW HP -" 33
+        settimer sbt_LowHpTimer 0
+    elseif diffhits >= sbt_HealHpDiff and timer sbt_NoPotTimer >= 5000 and not findtype 3852 self
+        overhead "- no heal potions -" 33
+        settimer sbt_NoPotTimer 0
+    elseif poisoned and timer sbt_NoPotTimer >= 5000 and not findtype 3847 self
+        overhead "- no cure potions -" 33
+        settimer sbt_NoPotTimer 0
+
+    # Hurt: no chores and no label reading until you are better
+    elseif sbt_Hurt = 0 and diffhits >= sbt_EmergencyPeaceDiffHits
+        @setvar! sbt_Hurt 1
+    elseif sbt_Hurt = 1 and diffhits < 15
+        @setvar! sbt_Hurt 0
+        @setvar! sbt_PetsHome 0
+    endif
+
+    # --- Block 2: one job per pass, so the next health check is soon ---
+    if sbt_StopWhenHidden = 1 and hidden
         overhead "- hidden -" 33
         warmode off
         stop
@@ -257,560 +309,685 @@ while not dead
         endif
         @clearignore
 
+    # You are hurt badly: pets back to you
+    elseif diffhits >= sbt_PetsGuardHpDiff and sbt_PetsHome = 0 and followers > 0 and timer sbt_HomeTimer >= 4000 and not find sbt_OrderedT ground -1 -1 sbt_ThreatRange
+        say "All Guard Me" 128
+        settimer sbt_HomeTimer 0
+        @setvar! sbt_PetsHome 1
+        @setvar! sbt_PetsOut 0
+        @setvar! sbt_PetT 0
+        @setvar! sbt_OrderedT 0
+        @setvar! sbt_Act 0
+
     # A cursor of this script that came late would block everything
-    elseif targetexists and sbt_LateCursor = 1 and timer sbt_CursorTimer < 3000
+    elseif targetexists and sbt_LateCursor = 1 and sbt_Phase = 0 and timer sbt_CursorTimer < 3000
         hotkey "Cancel Current Target"
         @setvar! sbt_LateCursor 0
 
-    # Emergency peace
-    elseif diffhits >= sbt_EmergencyPeaceDiffHits and sbt_UseEmergencyPeace = 1 and not targetexists and timer sbt_BardSkillTimer >= sbt_BardSkillCD and timer sbt_BardWaitTimer >= sbt_MustWaitRetryCD and timer sbt_PeaceCdTimer >= sbt_PeaceCD
-        @setvar! sbt_Act 4
-        @setvar! sbt_SkillTarget 0
-        if sbt_EmergencyPeaceSingle = 1
-            hotkey "Target Closest Non-Friendly Monster"
-            @setvar! sbt_Try lasttarget
-            @setvar! sbt_BOT_LT sbt_Try
-            if dead sbt_Try or not find sbt_Try ground -1 -1 8
-                // nobody close: area peace
-            elseif inlist sbt_IGNORE_CREATURES sbt_Try or inlist sbt_UNSEEN sbt_Try
-                // a pet, or out of sight: area peace
-            elseif sbt_Try = sbt_PacifiedT and timer sbt_PacifiedTimer < 12000
-                // already calm: area peace for the others
-            else
-                @setvar! sbt_SkillTarget sbt_Try
-            endif
-        endif
-
-    # Barding cooldowns were reset
-    elseif cooldown "Bard Reset" or insysmsg "barding skill cooldowns reset"
-        cooldown "Bard Reset" 0
-        settimer sbt_BardSkillTimer 60000
-        settimer sbt_PeaceCdTimer 60000
-        settimer sbt_ProvoCdTimer 60000
-
-    # Songs, one at a time
-    elseif sbt_SongDiscord = 1 and not findbuff "song of discordance" and not targetexists and timer sbt_SongTimer >= sbt_SongRetryCD and timer sbt_BardWaitTimer >= sbt_MustWaitRetryCD
-        @setvar! sbt_Act 5
-    elseif sbt_SongPeace = 1 and not findbuff "song of peacemaking" and not targetexists and timer sbt_SongTimer >= sbt_SongRetryCD and timer sbt_BardWaitTimer >= sbt_MustWaitRetryCD
-        @setvar! sbt_Act 6
-    elseif sbt_SongProvo = 1 and not findbuff "song of provocation" and not targetexists and timer sbt_SongTimer >= sbt_SongRetryCD and timer sbt_BardWaitTimer >= sbt_MustWaitRetryCD
-        @setvar! sbt_Act 7
-
-    # Overweight: drop some gold
-    elseif weight > maxweight and sbt_WeightDropGold = 1 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype "gold coin" backpack as sbt_GoldStack
-        settimer sbt_UseItemTimer 0
-        lift sbt_GoldStack sbt_WeightDropGoldAmount
-        if findtype 8198 ground -1 -1 2 as sbt_Corpse
-            drop sbt_Corpse -1 -1 -1
-        else
-            droprelloc 0 0
-        endif
-        wait 300
-        if insysmsg "cannot drop anything"
-            drop backpack -1 -1 -1
-        endif
-
-    # Weight warning
-    elseif diffweight <= sbt_WeightWarnAtDiff and sbt_WeightWarn = 1 and timer sbt_WeightWarnTimer >= sbt_WeightWarnCD
-        overhead "- weight -" 33
-        settimer sbt_WeightWarnTimer 0
-
-    # Disarmed: put the weapon back in hand
-    elseif sbt_CurrentRightHandWeapon != 0 and find sbt_CurrentRightHandWeapon backpack and not casting and timer sbt_UseItemTimer >= sbt_UseItemCD
-        dclick sbt_CurrentRightHandWeapon
-        settimer sbt_UseItemTimer 0
-    elseif sbt_CurrentLeftHandWeapon != 0 and find sbt_CurrentLeftHandWeapon backpack and not casting and timer sbt_UseItemTimer >= sbt_UseItemCD
-        dclick sbt_CurrentLeftHandWeapon
-        settimer sbt_UseItemTimer 0
-
-    # New item in hand: remember it, unless it is a crook
-    elseif sbt_ReEquipWeapon = 1 and findlayer self righthand as sbt_Hand and sbt_Hand != sbt_SeenRight
-        @setvar! sbt_SeenRight sbt_Hand
-        @setvar! sbt_CurrentRightHandWeapon 0
-        getlabel sbt_Hand sbt_WeapDesc
-        if "crook" in sbt_WeapDesc
-            // never re-equipped
-        else
-            @setvar! sbt_CurrentRightHandWeapon sbt_Hand
-        endif
-    elseif sbt_ReEquipWeapon = 1 and findlayer self lefthand as sbt_Hand and sbt_Hand != sbt_SeenLeft
-        @setvar! sbt_SeenLeft sbt_Hand
-        @setvar! sbt_CurrentLeftHandWeapon 0
-        getlabel sbt_Hand sbt_WeapDesc
-        if "crook" in sbt_WeapDesc
-            // never re-equipped
-        else
-            @setvar! sbt_CurrentLeftHandWeapon sbt_Hand
-        endif
-
-    # Thief alert: red pouches went down and this script did not use one
-    elseif sbt_PouchThiefAlert = 1 and timer sbt_PouchCountTimer >= 5000
-        settimer sbt_PouchCountTimer 0
-        if counttype 3705 backpack 38 < sbt_RedPouchCountTotal and timer sbt_PouchTimer >= 6000
-            overhead "- thief -" 33
-        endif
-        @setvar! sbt_RedPouchCountTotal 0
-        if counttype 3705 backpack 38 as sbt_RedPouchCount
-            @setvar! sbt_RedPouchCountTotal sbt_RedPouchCount
-        endif
-
-    # Keep one shepherd crook activated
-    # deactivated is checked first because it contains activated
-    elseif sbt_KeepCrookActive = 1 and followers > 0 and timer sbt_CrookCheckTimer >= sbt_CrookCheckCD
-        settimer sbt_CrookCheckTimer 0
-        @setvar! sbt_CrookOn 0
-        @setvar! sbt_CrookOff 0
-        @clearignore
-        while sbt_CrookOn = 0 and findtype 3713 self as sbt_Crook
-            @ignore sbt_Crook
-            getlabel sbt_Crook sbt_CrookDesc
-            if "unidentified" in sbt_CrookDesc
-                // skipped
-            elseif "deactivated" in sbt_CrookDesc
-                @setvar! sbt_CrookOff sbt_Crook
-            elseif "activated" in sbt_CrookDesc
-                @setvar! sbt_CrookOn sbt_Crook
-            else
-                @setvar! sbt_CrookOff sbt_Crook
-            endif
-        endwhile
-        @clearignore
-        if sbt_CrookOn = 0 and sbt_CrookOff != 0
-            dclick sbt_CrookOff
-            settimer sbt_UseItemTimer 0
-            overhead "- crook -" 68
-        endif
-
-    # Forget skipped creatures now and then
-    elseif timer sbt_ProvoSkipClearTimer >= sbt_ProvoSkipClearCD
-        clearlist sbt_PROVO_SKIP
-        settimer sbt_ProvoSkipClearTimer 0
-    elseif timer sbt_UnseenTimer >= 5000
-        clearlist sbt_UNSEEN
-        settimer sbt_UnseenTimer 0
-
-    # Target marker
-    elseif warmode and sbt_BOT_TARGET != 0 and sbt_ShowTargetMarker = 1 and sbt_Noise = 1 and timer sbt_TargetMarkerTimer >= sbt_TargetMarkerCD
-        overhead "- target -" 89 sbt_BOT_TARGET
-        settimer sbt_TargetMarkerTimer 0
-
-    # Valuables into a red trapped pouch, one loose item per pass
-    elseif sbt_StashValuables = 1 and not warmode and not paralyzed and timer sbt_StashTimer >= sbt_StashCD and timer sbt_StashStepTimer >= 900
-        settimer sbt_StashStepTimer 0
-        if insysmsg "cannot hold more"
-            overhead "- pouchfull -" 33
-            settimer sbt_StashTimer 0
-            @setvar! sbt_StashMoved 0
-        elseif not findtype 3985|4025|17686|4026|5356|70148|70151|70154|70157|3827|8826|22336|17087|37181|43206|29040 backpack any any 1
-            settimer sbt_StashTimer 0
-            if sbt_StashMoved = 1 and sbt_Noise = 1
-                overhead "- stashed -" 68
-            endif
-            @setvar! sbt_StashMoved 0
-        elseif findtype 3705 backpack 38 as sbt_Pouch and findtype 3985|4025|17686|4026|5356|70148|70151|70154|70157|3827|8826|22336|17087|37181|43206|29040 backpack any any 1 as sbt_StashItem
-            @setvar! sbt_StashPouch sbt_Pouch
-            lift sbt_StashItem 60000
-            wait 300
-            drop sbt_Pouch -1 -1 -1
-            @setvar! sbt_StashMoved 1
-        else
-            overhead "- nopouch -" 33
-            settimer sbt_StashTimer 0
-        endif
-    endif
-
-    # --- Block 2: one item use per pass, most urgent first ---
-    if poisoned and sbt_UseCurePotion = 1 and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
-        dclick sbt_Potion
-        settimer sbt_UseItemTimer 0
-
-    # Heal potion: 10 s cooldown, so the label is read only when it can be ready
-    elseif diffhits >= sbt_HealHpDiff and sbt_UseHealPotion = 1 and timer sbt_HealPotTimer >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
-        getlabel sbt_Potion sbt_PotionDesc
-        if "next usable in" in sbt_PotionDesc
-            # Used by hand a moment ago: look again in 2 s
-            settimer sbt_HealPotTimer 8000
-        else
-            dclick sbt_Potion
-            settimer sbt_HealPotTimer 0
-            settimer sbt_UseItemTimer 0
-        endif
-
-    # Veterinary supplies: pets and you
-    elseif sbt_UseVetSupplies = 1 and not bandaging and timer sbt_VetSuppliesTimer >= sbt_VetSuppliesCD and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 25750 backpack as sbt_VetSupply
-        dclick sbt_VetSupply
-        settimer sbt_VetSuppliesTimer 0
-        settimer sbt_UseItemTimer 0
-
-    elseif diffstam >= sbt_RefreshStamDiff and sbt_UseRefreshPotion = 1 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3851 self as sbt_Potion
-        dclick sbt_Potion
-        settimer sbt_UseItemTimer 0
-
-    elseif warmode and sbt_UseStrengthPotion = 1 and not findbuff "Strength" and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3849 self as sbt_Potion
-        dclick sbt_Potion
-        settimer sbt_UseItemTimer 0
-
-    elseif warmode and sbt_UseMagicResistPotion = 1 and not findbuff "Magic Resist" and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3846 self as sbt_Potion
-        dclick sbt_Potion
-        settimer sbt_UseItemTimer 0
-
-    elseif sbt_UseFood = 1 and not findbuff "food" and timer sbt_FoodTimer >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype "tray" backpack as sbt_FoodItem
-        dclick sbt_FoodItem
-        settimer sbt_FoodTimer 0
-        settimer sbt_UseItemTimer 0
-    endif
-
-    # --- Block 3: war mode, pets and bard skills ---
-    if warmode and not findbuff "PVP"
-
-        # Your own choice: a last target that was not set by the helper
-        @setvar! sbt_UserLT lasttarget
-        if sbt_UserLT != sbt_BOT_LT and sbt_UserLT != sbt_BOT_TARGET and not dead sbt_UserLT and find sbt_UserLT ground -1 -1 sbt_TargetRange
-            @setvar! sbt_BOT_LT sbt_UserLT
-            if noto sbt_UserLT = "hostile" or noto sbt_UserLT = "criminal" or noto sbt_UserLT = "murderer" or noto sbt_UserLT = "enemy"
-                # A pet you just healed or targeted is not a monster
-                getlabel sbt_UserLT sbt_TargetDesc
-                if "(summoned" in sbt_TargetDesc or "(bonded" in sbt_TargetDesc or "(tame" in sbt_TargetDesc or "attle trainer" in sbt_TargetDesc
-                    pushlist sbt_IGNORE_CREATURES sbt_UserLT
-                else
-                    @setvar! sbt_BOT_TARGET sbt_UserLT
-                    @setvar! sbt_HasDiscord 0
-                    @setvar! sbt_HasCrowd 0
-                    settimer sbt_StateTimer 0
-                    clearlist sbt_TRIED
-                    if "discord" in sbt_TargetDesc
-                        @setvar! sbt_HasDiscord 1
-                    endif
-                    if "provoked" in sbt_TargetDesc or "pacified" in sbt_TargetDesc
-                        @setvar! sbt_HasCrowd 1
-                    endif
-                    overhead "- picked -" 89 sbt_BOT_TARGET
-                endif
-            endif
-
-        # Out of sight: leave it for 5 s and take another one
-        elseif sbt_BOT_TARGET = sbt_OrderedT and timer sbt_ReissueAttackTimer < 2000 and insysmsg "Target cannot be seen"
-            pushlist sbt_UNSEEN sbt_BOT_TARGET
-            settimer sbt_UnseenTimer 0
-            settimer sbt_NoTargetTimer 0
-            @setvar! sbt_BOT_TARGET 0
+    # ===== Start what was chosen on the last pass =====
+    elseif sbt_Act != 0
+        if sbt_Act = 8
+            say "All Guard Me" 128
+            @setvar! sbt_PetsOut 0
             @setvar! sbt_OrderedT 0
-            @setvar! sbt_PickNext 1
-
-        # Target gone: take the closest monster, or the next one if the
-        # closest is a pet, a friend or out of sight
-        elseif dead sbt_BOT_TARGET or not find sbt_BOT_TARGET ground -1 -1 sbt_TargetRange
-            if sbt_BOT_TARGET != 0
-                @setvar! sbt_BOT_TARGET 0
-                settimer sbt_NoTargetTimer 0
-            endif
-            if timer sbt_PickTimer >= 500
-                settimer sbt_PickTimer 0
-                if sbt_PickNext = 1
-                    hotkey "Next Non-Friendly Monster Target"
-                else
-                    hotkey "Target Closest Non-Friendly Monster"
-                endif
-                @setvar! sbt_Try lasttarget
-                @setvar! sbt_BOT_LT sbt_Try
-                if dead sbt_Try or not find sbt_Try ground -1 -1 sbt_TargetRange
-                    @setvar! sbt_PickNext 0
-                elseif inlist sbt_IGNORE_CREATURES sbt_Try or inlist sbt_UNSEEN sbt_Try
-                    @setvar! sbt_PickNext 1
-                elseif noto sbt_Try = "friend" or noto sbt_Try = "innocent" or noto sbt_Try = "invulnerable"
-                    @setvar! sbt_PickNext 1
-                else
-                    getlabel sbt_Try sbt_TargetDesc
-                    if "(summoned" in sbt_TargetDesc or "(bonded" in sbt_TargetDesc or "(tame" in sbt_TargetDesc or "attle trainer" in sbt_TargetDesc
-                        pushlist sbt_IGNORE_CREATURES sbt_Try
-                        @setvar! sbt_PickNext 1
-                    else
-                        @setvar! sbt_BOT_TARGET sbt_Try
-                        @setvar! sbt_PickNext 0
-                        @setvar! sbt_HasDiscord 0
-                        @setvar! sbt_HasCrowd 0
-                        settimer sbt_StateTimer 0
-                        clearlist sbt_TRIED
-                        if "discord" in sbt_TargetDesc
-                            @setvar! sbt_HasDiscord 1
-                        endif
-                        if "provoked" in sbt_TargetDesc or "pacified" in sbt_TargetDesc
-                            @setvar! sbt_HasCrowd 1
-                        endif
-                    endif
-                endif
-            endif
-        endif
-
-        # Pets: order on a new target, repeated now and then. Nothing left
-        # to fight for a while: call them back.
-        if sbt_BOT_TARGET != 0 and sbt_BOT_TARGET != sbt_OrderedT and sbt_Act = 0 and followers > 0 and not targetexists and timer sbt_ReissueAttackTimer >= 1500
-            @setvar! sbt_Act 9
-        elseif sbt_BOT_TARGET != 0 and sbt_Act = 0 and followers > 0 and not targetexists and timer sbt_ReissueAttackTimer >= sbt_ReissueAttackCD
-            @setvar! sbt_Act 9
-        elseif sbt_BOT_TARGET = 0 and sbt_Act = 0 and sbt_PetsOut = 1 and sbt_PetsComeBack = 1 and timer sbt_NoTargetTimer >= sbt_PetsComeBackCD
-            @setvar! sbt_Act 8
-        endif
-
-        # Bard skills on the target. Provo and discord take turns, peace
-        # fills in when there is no partner to provoke.
-        if sbt_Act != 0 or sbt_BOT_TARGET = 0 or targetexists or timer sbt_BardSkillTimer < sbt_BardSkillCD or timer sbt_BardWaitTimer < sbt_MustWaitRetryCD
-            // not now
-
-        elseif sbt_UseDiscord = 1 and sbt_HasDiscord = 0 and sbt_DiscordTurn = 1
-            @setvar! sbt_Act 2
-            @setvar! sbt_SkillTarget sbt_BOT_TARGET
-
-        # Provocation needs a partner. The search goes on next pass if it
-        # takes longer than a second, so healing is never held up.
-        elseif sbt_UseProvo = 1 and sbt_HasCrowd = 0 and timer sbt_ProvoCdTimer >= sbt_ProvoCD and timer sbt_ProvoRetryTimer >= sbt_ProvoRetryCD
-            @setvar! sbt_BARD_TARGET1 sbt_BOT_TARGET
-            @setvar! sbt_BARD_TARGET2 0
-            @setvar! sbt_Searching 1
-            settimer sbt_SearchTimer 0
-            while sbt_Searching = 1 and timer sbt_SearchTimer < 1000
-                hotkey "Next Non-Friendly Monster Target"
-                @setvar! sbt_Try lasttarget
-                @setvar! sbt_BOT_LT sbt_Try
-                if inlist sbt_TRIED sbt_Try or list sbt_TRIED >= 10
-                    # Everything around was looked at: no partner
-                    @setvar! sbt_Searching 0
-                    clearlist sbt_TRIED
-                    settimer sbt_ProvoRetryTimer 0
-                elseif sbt_Try = sbt_BOT_TARGET or dead sbt_Try or not find sbt_Try ground -1 -1 sbt_ProvoRange
-                    pushlist sbt_TRIED sbt_Try
-                elseif inlist sbt_PROVO_SKIP sbt_Try or inlist sbt_IGNORE_CREATURES sbt_Try or inlist sbt_UNSEEN sbt_Try
-                    pushlist sbt_TRIED sbt_Try
-                elseif noto sbt_Try = "friend" or noto sbt_Try = "innocent" or noto sbt_Try = "invulnerable"
-                    pushlist sbt_TRIED sbt_Try
-                else
-                    getlabel sbt_Try sbt_TryDesc
-                    if "(summoned" in sbt_TryDesc or "(bonded" in sbt_TryDesc or "(tame" in sbt_TryDesc or "attle trainer" in sbt_TryDesc
-                        pushlist sbt_IGNORE_CREATURES sbt_Try
-                        pushlist sbt_TRIED sbt_Try
-                    elseif "provoked" in sbt_TryDesc
-                        pushlist sbt_TRIED sbt_Try
-                    else
-                        @setvar! sbt_BARD_TARGET2 sbt_Try
-                        @setvar! sbt_Searching 0
-                        clearlist sbt_TRIED
-                    endif
-                endif
-            endwhile
-            if sbt_BARD_TARGET2 != 0
-                @setvar! sbt_Act 1
-            endif
-
-        elseif sbt_UseDiscord = 1 and sbt_HasDiscord = 0
-            @setvar! sbt_Act 2
-            @setvar! sbt_SkillTarget sbt_BOT_TARGET
-
-        elseif sbt_UsePeace = 1 and sbt_HasCrowd = 0 and timer sbt_PeaceCdTimer >= sbt_PeaceCD
-            @setvar! sbt_Act 3
-            @setvar! sbt_SkillTarget sbt_BOT_TARGET
-
-        # Nothing to do: read the target's label to see what has worn off
-        elseif timer sbt_StateTimer >= sbt_StateCD
-            settimer sbt_StateTimer 0
-            @setvar! sbt_HasDiscord 0
-            @setvar! sbt_HasCrowd 0
-            getlabel sbt_BOT_TARGET sbt_TargetDesc
-            if "discord" in sbt_TargetDesc
-                @setvar! sbt_HasDiscord 1
-                @setvar! sbt_LabelWorks 1
-            elseif sbt_BOT_TARGET = sbt_DiscordedT and timer sbt_DiscordedTimer < sbt_DiscordHoldCD and sbt_LabelWorks = 0
-                @setvar! sbt_HasDiscord 1
-            endif
-            if "provoked" in sbt_TargetDesc or "pacified" in sbt_TargetDesc
-                @setvar! sbt_HasCrowd 1
-                @setvar! sbt_LabelWorks 1
-            elseif sbt_BOT_TARGET = sbt_ProvokedT and timer sbt_ProvokedTimer < sbt_ProvoHoldCD and sbt_LabelWorks = 0
-                @setvar! sbt_HasCrowd 1
-            elseif sbt_BOT_TARGET = sbt_PacifiedT and timer sbt_PacifiedTimer < sbt_PeaceHoldCD and sbt_LabelWorks = 0
-                @setvar! sbt_HasCrowd 1
-            endif
-        endif
-
-    # Left war mode: call the pets back
-    elseif sbt_PetsOut = 1 and sbt_PetsComeBack = 1 and sbt_Act = 0
-        @setvar! sbt_Act 8
-    endif
-
-    # --- Block 4: do it ---
-    if sbt_Act = 8
-        @setvar! sbt_PetsOut 0
-        @setvar! sbt_OrderedT 0
-        say "All Follow Me" 128
-        wait 300
-        say "All Guard Me" 128
-
-    elseif sbt_Act = 9
-        settimer sbt_ReissueAttackTimer 0
-        # New target: start with the skill chosen in sbt_ProvoFirst
-        if sbt_BOT_TARGET != sbt_TurnTarget
-            @setvar! sbt_TurnTarget sbt_BOT_TARGET
-            @setvar! sbt_DiscordTurn 1
-            if sbt_ProvoFirst = 1
-                @setvar! sbt_DiscordTurn 0
-            endif
-        endif
-        if sbt_PetOrder = 3
-            attack sbt_BOT_TARGET
-            @setvar! sbt_OrderedT sbt_BOT_TARGET
-        else
+            settimer sbt_OrderTimer 0
+        elseif sbt_Act = 9 and sbt_PetOrder = 3
+            attack sbt_PetT
+            @setvar! sbt_OrderedT sbt_PetT
+            settimer sbt_OrderTimer 0
+        elseif sbt_Act = 9 or sbt_Act = 10
+            clearsysmsg
             if sbt_PetOrder = 2
                 say "All Kill" 128
             else
                 say "All Patrol" 128
             endif
-            wft 800
-            if targetexists
-                target sbt_BOT_TARGET
-                @setvar! sbt_BOT_LT sbt_BOT_TARGET
-                @setvar! sbt_OrderedT sbt_BOT_TARGET
-                @setvar! sbt_PetsOut 1
-            else
-                @setvar! sbt_LateCursor 1
-                settimer sbt_CursorTimer 0
+            if sbt_Act = 9
+                @setvar! sbt_OrderedT sbt_PetT
+                @setvar! sbt_ScoutStep 0
             endif
-        endif
-
-    elseif sbt_Act != 0
-        clearsysmsg
-        if sbt_Act = 1 or sbt_Act = 7
-            useskill 'Provocation'
-        elseif sbt_Act = 2 or sbt_Act = 5
-            useskill 'Discordance'
+            @setvar! sbt_PetsOut 1
+            settimer sbt_OrderTimer 0
+            settimer sbt_PhaseTimer 0
+            @setvar! sbt_Phase 1
+            @setvar! sbt_Open sbt_Act
         else
-            useskill 'Peacemaking'
+            clearsysmsg
+            if sbt_Act = 7
+                useskill 'Provocation'
+            elseif sbt_Act = 5
+                useskill 'Discordance'
+            else
+                useskill 'Peacemaking'
+            endif
+            settimer sbt_PhaseTimer 0
+            @setvar! sbt_Phase 1
+            @setvar! sbt_Open sbt_Act
         endif
-        wft 800
-        if insysmsg "What instrument"
+        @setvar! sbt_Act 0
+
+    # ===== An order or a bard skill is under way =====
+    elseif sbt_Phase != 0
+        # The cursor is up
+        if sbt_Phase = 1 and targetexists and insysmsg "What instrument"
+            settimer sbt_PhaseTimer 0
             if findtype 3740|3742|3762|3763|10245|20006|20008|20010|20012|20014|20016 backpack as sbt_Instrument
                 target sbt_Instrument
-                wft 800
             else
                 overhead "- noinstrument -" 33
                 hotkey "Cancel Current Target"
-            endif
-        endif
-
-        @setvar! sbt_Stage 0
-        if not targetexists
-            @setvar! sbt_LateCursor 1
-            settimer sbt_CursorTimer 0
-        elseif sbt_Act = 1
-            target sbt_BARD_TARGET1
-            @setvar! sbt_BOT_LT sbt_BARD_TARGET1
-            @setvar! sbt_Stage 1
-            wft 800
-            if targetexists
-                target sbt_BARD_TARGET2
-                @setvar! sbt_BOT_LT sbt_BARD_TARGET2
-                @setvar! sbt_Stage 2
-            endif
-        elseif sbt_Act = 5 or sbt_Act = 6 or sbt_Act = 7
-            target backpack
-        elseif sbt_SkillTarget = 0
-            hotkey "Target Self"
-        else
-            target sbt_SkillTarget
-            @setvar! sbt_BOT_LT sbt_SkillTarget
-        endif
-
-        # Wait for the answer, at most one second
-        # 1 success, 2 fail, 3 cooldown, 4 out of sight, 5 bad partner
-        @setvar! sbt_Res 0
-        settimer sbt_ResTimer 0
-        while sbt_Res = 0 and timer sbt_ResTimer < 1000
-            if insysmsg "You play successfully" or insysmsg "effect of a song"
-                @setvar! sbt_Res 1
-            elseif insysmsg "You fail to"
-                @setvar! sbt_Res 2
-            elseif insysmsg "You must wait"
-                @setvar! sbt_Res 3
-            elseif insysmsg "The creatures you are trying" or insysmsg "incite that"
-                @setvar! sbt_Res 5
-            elseif insysmsg "Target cannot be seen" or insysmsg "too far away"
-                @setvar! sbt_Res 4
-            endif
-        endwhile
-
-        # Songs have their own cooldown
-        if sbt_Act = 5 or sbt_Act = 6 or sbt_Act = 7
-            settimer sbt_SongTimer 0
-            if sbt_Res = 3
-                settimer sbt_SongTimer 8000
                 settimer sbt_BardWaitTimer 0
+                @setvar! sbt_Phase 0
             endif
-
-        elseif sbt_Res = 1
-            settimer sbt_BardSkillTimer 0
-            if sbt_Act = 1
-                overhead "- provoked -" 68 sbt_BARD_TARGET1
-                overhead "- provoked -" 68 sbt_BARD_TARGET2
-                settimer sbt_ProvoCdTimer 0
-                settimer sbt_ProvokedTimer 0
-                @setvar! sbt_ProvokedT sbt_BARD_TARGET1
-                @setvar! sbt_DiscordTurn 1
-                @setvar! sbt_HasCrowd 1
-            elseif sbt_Act = 2
-                overhead "- discorded -" 68 sbt_SkillTarget
-                settimer sbt_DiscordedTimer 0
-                @setvar! sbt_DiscordedT sbt_SkillTarget
-                @setvar! sbt_DiscordTurn 0
-                @setvar! sbt_HasDiscord 1
-            elseif sbt_SkillTarget = 0
-                overhead "- areapeace -" 68
-                settimer sbt_PeaceCdTimer 0
+        elseif sbt_Phase = 1 and targetexists
+            settimer sbt_PhaseTimer 0
+            @setvar! sbt_Phase 3
+            if sbt_Open = 9
+                target sbt_PetT
+                @setvar! sbt_BOT_LT sbt_PetT
+                @setvar! sbt_Phase 0
+            elseif sbt_Open = 10
+                @setvar! sbt_Phase 0
+                if sbt_ScoutStep = 1
+                    targetrelloc 0 -14
+                elseif sbt_ScoutStep = 2
+                    targetrelloc 10 -10
+                elseif sbt_ScoutStep = 3
+                    targetrelloc 14 0
+                elseif sbt_ScoutStep = 4
+                    targetrelloc 10 10
+                elseif sbt_ScoutStep = 5
+                    targetrelloc 0 14
+                elseif sbt_ScoutStep = 6
+                    targetrelloc -10 10
+                elseif sbt_ScoutStep = 7
+                    targetrelloc -14 0
+                else
+                    targetrelloc -10 -10
+                endif
+            elseif sbt_Open = 4
+                hotkey "Target Self"
+            elseif sbt_Open = 5 or sbt_Open = 6 or sbt_Open = 7
+                target backpack
             else
-                overhead "- pacified -" 68 sbt_SkillTarget
-                settimer sbt_PeaceCdTimer 0
-                settimer sbt_PacifiedTimer 0
-                @setvar! sbt_PacifiedT sbt_SkillTarget
-                if sbt_SkillTarget = sbt_BOT_TARGET
-                    @setvar! sbt_HasCrowd 1
+                target sbt_BardT
+                @setvar! sbt_BOT_LT sbt_BardT
+                settimer sbt_BardSkillTimer 0
+                if sbt_Open = 1
+                    @setvar! sbt_Phase 2
                 endif
             endif
-
-        elseif sbt_Res = 2
+        elseif sbt_Phase = 2 and targetexists
+            target sbt_BardP
+            @setvar! sbt_BOT_LT sbt_BardP
             settimer sbt_BardSkillTimer 0
-            if sbt_Act = 1
-                @setvar! sbt_DiscordTurn 1
-            elseif sbt_Act = 2
-                @setvar! sbt_DiscordTurn 0
+            settimer sbt_PhaseTimer 0
+            @setvar! sbt_Phase 3
+
+        # The answer
+        elseif insysmsg "Target cannot be seen" or insysmsg "too far away"
+            if sbt_Open = 1 and sbt_Phase = 3
+                pushlist sbt_UNSEEN sbt_BardP
+                @setvar! sbt_Partner 0
+            elseif sbt_Open = 1 or sbt_Open = 2 or sbt_Open = 3
+                pushlist sbt_UNSEEN sbt_BardT
+                if sbt_BardT = sbt_Near
+                    @setvar! sbt_Near 0
+                endif
             endif
+            settimer sbt_ForgetTimer 0
+            settimer sbt_CursorTimer 0
+            settimer sbt_BardSkillTimer 60000
+            @setvar! sbt_LateCursor 1
+            @setvar! sbt_Phase 0
+        elseif insysmsg "You play successfully" or insysmsg "effect of a song"
+            @setvar! sbt_Phase 0
+            if sbt_Open = 5 or sbt_Open = 6 or sbt_Open = 7
+                settimer sbt_SongTimer 0
+            endif
+            if sbt_Open = 1
+                settimer sbt_ProvoCdTimer 0
+                settimer sbt_ProvTimer 0
+                @setvar! sbt_Prov1T sbt_BardT
+                @setvar! sbt_Prov2T sbt_BardP
+                @setvar! sbt_Partner 0
+                overhead "- provoked -" 68 sbt_BardT
+                overhead "- provoked -" 68 sbt_BardP
+            elseif sbt_Open = 2
+                @setvar! sbt_Disc2T sbt_Disc1T
+                settimer sbt_Disc2Timer 60000
+                if timer sbt_Disc1Timer < sbt_EffectCD
+                    settimer sbt_Disc2Timer 6000
+                endif
+                @setvar! sbt_Disc1T sbt_BardT
+                settimer sbt_Disc1Timer 0
+                overhead "- discorded -" 68 sbt_BardT
+            elseif sbt_Open = 3
+                settimer sbt_PeaceCdTimer 0
+                settimer sbt_PacTimer 0
+                @setvar! sbt_PacT sbt_BardT
+                overhead "- pacified -" 68 sbt_BardT
+            elseif sbt_Open = 4
+                settimer sbt_PeaceCdTimer 0
+                overhead "- areapeace -" 68
+            endif
+        elseif insysmsg "You fail to"
+            @setvar! sbt_Phase 0
             if sbt_Noise = 1
                 overhead "- failed -" 946
             endif
-
-        elseif sbt_Stage = 2 and sbt_Res = 4 or sbt_Res = 5
-            # Immune, too far apart or out of sight: try another partner
-            pushlist sbt_PROVO_SKIP sbt_BARD_TARGET2
-
-        elseif sbt_Res = 4 and sbt_Act = 4
-            # Emergency: that one is out of sight, area peace comes next
-            pushlist sbt_UNSEEN sbt_SkillTarget
-            settimer sbt_UnseenTimer 0
-
-        elseif sbt_Res = 4
-            # Your target is out of sight: take another one
-            pushlist sbt_UNSEEN sbt_BOT_TARGET
-            settimer sbt_UnseenTimer 0
-            settimer sbt_NoTargetTimer 0
-            @setvar! sbt_BOT_TARGET 0
-            @setvar! sbt_OrderedT 0
-            @setvar! sbt_PickNext 1
-
-        else
-            # Still on cooldown, or no answer
+        elseif insysmsg "use another skill" or insysmsg "another song"
+            @setvar! sbt_Phase 0
             settimer sbt_BardWaitTimer 0
+            if sbt_Open = 5 or sbt_Open = 6 or sbt_Open = 7
+                settimer sbt_SongTimer 8000
+            endif
+        elseif insysmsg "The creatures you are trying" or insysmsg "incite that"
+            @setvar! sbt_Phase 0
+            pushlist sbt_PROVO_SKIP sbt_BardP
+            @setvar! sbt_Partner 0
+            settimer sbt_BardSkillTimer 60000
+        elseif timer sbt_PhaseTimer >= 1500
+            @setvar! sbt_Phase 0
+            @setvar! sbt_LateCursor 1
+            settimer sbt_CursorTimer 0
+            settimer sbt_BardWaitTimer 0
+            if sbt_Open = 5 or sbt_Open = 6 or sbt_Open = 7
+                settimer sbt_SongTimer 0
+            endif
         endif
 
-        if targetexists
-            hotkey "Cancel Current Target"
+    # The spot or monster for the pets is out of sight: another one
+    elseif sbt_Open = 9 or sbt_Open = 10 and timer sbt_OrderTimer < 2500 and insysmsg "Target cannot be seen" or insysmsg "too far away"
+        settimer sbt_OrderTimer 60000
+        settimer sbt_PetThinkTimer 60000
+        if sbt_Open = 9
+            pushlist sbt_UNSEEN sbt_PetT
+            settimer sbt_ForgetTimer 0
+            if sbt_PetT = sbt_Near
+                @setvar! sbt_Near 0
+            endif
+            @setvar! sbt_PetT 0
+        endif
+
+    # ===== What the pets do =====
+    elseif sbt_Turn = 1 or timer sbt_BardSkillTimer < sbt_BardSkillCD and not targetexists and warmode and not findbuff "PVP" and followers > 0 and timer sbt_PetThinkTimer >= 900 and timer sbt_ScanTimer < 1600
+        @setvar! sbt_Turn 2
+        settimer sbt_PetThinkTimer 0
+        if sbt_PetsHome = 1 and timer sbt_HomeTimer < 2500
+            // let them come back first
+        # A monster next to you comes before a far one
+        elseif sbt_Near != 0 and sbt_Near != sbt_PetT and find sbt_Near ground -1 -1 sbt_ThreatRange and not find sbt_PetT ground -1 -1 sbt_ThreatRange and timer sbt_OrderTimer >= 1500
+            @setvar! sbt_PetT sbt_Near
+            @setvar! sbt_Act 9
+        elseif sbt_PetT != 0 and not dead sbt_PetT and find sbt_PetT ground -1 -1 sbt_TargetRange
+            if sbt_PetT != sbt_OrderedT or timer sbt_OrderTimer >= sbt_ReissueAttackCD
+                @setvar! sbt_Act 9
+            endif
+
+        # The last one is gone: a far monster, then a closer one
+        elseif sbt_Hurt = 0 and sbt_Far != 0 and sbt_PetOrder = 1 and not dead sbt_Far and find sbt_Far ground -1 -1 sbt_TargetRange
+            @setvar! sbt_PetT sbt_Far
+            @setvar! sbt_Act 9
+        elseif sbt_Near != 0 and not dead sbt_Near and find sbt_Near ground -1 -1 12
+            @setvar! sbt_PetT sbt_Near
+            @setvar! sbt_Act 9
+
+        # Nothing in sight: scout around, then back to you
+        else
+            if sbt_PetT != 0
+                @setvar! sbt_PetT 0
+                settimer sbt_LostTimer 0
+            endif
+            if timer sbt_LostTimer < 3000 or timer sbt_OrderTimer < 3500
+                // look around a little longer
+            elseif sbt_PatrolScout = 1 and sbt_PetOrder = 1 and sbt_Hurt = 0 and sbt_ScoutStep != 8
+                if sbt_ScoutStep = 0
+                    @setvar! sbt_ScoutStep 1
+                elseif sbt_ScoutStep = 1
+                    @setvar! sbt_ScoutStep 2
+                elseif sbt_ScoutStep = 2
+                    @setvar! sbt_ScoutStep 3
+                elseif sbt_ScoutStep = 3
+                    @setvar! sbt_ScoutStep 4
+                elseif sbt_ScoutStep = 4
+                    @setvar! sbt_ScoutStep 5
+                elseif sbt_ScoutStep = 5
+                    @setvar! sbt_ScoutStep 6
+                elseif sbt_ScoutStep = 6
+                    @setvar! sbt_ScoutStep 7
+                else
+                    @setvar! sbt_ScoutStep 8
+                endif
+                @setvar! sbt_Act 10
+            elseif sbt_PetsOut = 1 and sbt_PetsComeBack = 1
+                @setvar! sbt_Act 8
+                settimer sbt_ScoutTimer 0
+            elseif sbt_ScoutStep = 8 and timer sbt_ScoutTimer >= 15000
+                @setvar! sbt_ScoutStep 0
+            endif
+        endif
+
+    # ===== Bard skills =====
+    elseif not targetexists and warmode and not findbuff "PVP" and timer sbt_BardSkillTimer >= sbt_BardSkillCD and timer sbt_BardWaitTimer >= 800 and timer sbt_BardThinkTimer >= 700 and timer sbt_ScanTimer < 1600
+        @setvar! sbt_Turn 1
+        settimer sbt_BardThinkTimer 0
+        @setvar! sbt_BardT 0
+        @setvar! sbt_Open 0
+        if sbt_Near != 0 and not dead sbt_Near and find sbt_Near ground -1 -1 sbt_BardRange
+            @setvar! sbt_BardT sbt_Near
+        elseif sbt_PetT != 0 and not dead sbt_PetT and find sbt_PetT ground -1 -1 sbt_BardRange
+            @setvar! sbt_BardT sbt_PetT
+        elseif diffhits >= sbt_LowHpWarnDiff and sbt_UseEmergencyPeace = 1 and timer sbt_PeaceCdTimer >= sbt_PeaceCD
+            # You are very low and the script finds nobody: area peace
+            clearsysmsg
+            useskill 'Peacemaking'
+            @setvar! sbt_Open 4
+        endif
+        if sbt_BardT != 0
+            @setvar! sbt_Crowd 0
+            @setvar! sbt_Disc 0
+            if timer sbt_PacTimer < sbt_EffectCD and sbt_BardT = sbt_PacT
+                @setvar! sbt_Crowd 1
+            elseif sbt_BardT = sbt_Prov1T or sbt_BardT = sbt_Prov2T and timer sbt_ProvTimer < sbt_EffectCD
+                @setvar! sbt_Crowd 1
+            endif
+            # Someone to provoke, or the next one to stop
+            if dead sbt_Partner or not find sbt_Partner ground -1 -1 sbt_BardRange or sbt_Partner = sbt_BardT
+                @setvar! sbt_Partner 0
+                hotkey "Next Non-Friendly Monster Target"
+                @setvar! sbt_Try lasttarget
+                @setvar! sbt_BOT_LT sbt_Try
+                if sbt_Try = sbt_BardT or dead sbt_Try or not find sbt_Try ground -1 -1 sbt_BardRange
+                    // not this one
+                elseif inlist sbt_IGNORE_CREATURES sbt_Try or inlist sbt_UNSEEN sbt_Try or inlist sbt_PROVO_SKIP sbt_Try
+                    // not this one
+                elseif sbt_Try = sbt_Prov1T or sbt_Try = sbt_Prov2T or sbt_Try = sbt_PacT
+                    // busy or calm
+                elseif noto sbt_Try = "hostile" or noto sbt_Try = "criminal" or noto sbt_Try = "murderer" or noto sbt_Try = "enemy"
+                    @setvar! sbt_Partner sbt_Try
+                endif
+            endif
+        endif
+        if sbt_BardT = 0
+            // nobody near
+        elseif sbt_Hurt = 1
+            # Hurt: stop what hits you. Provo stops two at once, then
+            # peace stops one, and discord makes the rest hit 17% softer.
+            if sbt_Crowd = 1 and sbt_Partner != 0
+                @setvar! sbt_BardT sbt_Partner
+                @setvar! sbt_Partner 0
+                @setvar! sbt_Crowd 0
+            endif
+            if sbt_Crowd = 1
+                // the only one is calm
+            elseif sbt_UseProvo = 1 and sbt_Partner != 0 and timer sbt_ProvoCdTimer >= sbt_ProvoCD
+                @setvar! sbt_BardP sbt_Partner
+                clearsysmsg
+                useskill 'Provocation'
+                @setvar! sbt_Open 1
+            elseif sbt_UseEmergencyPeace = 1 and timer sbt_PeaceCdTimer >= sbt_PeaceCD
+                if sbt_BardT = sbt_PetT and sbt_Partner != 0
+                    # The pets hold this one: calm the other one
+                    @setvar! sbt_BardT sbt_Partner
+                endif
+                clearsysmsg
+                useskill 'Peacemaking'
+                @setvar! sbt_Open 3
+            elseif sbt_UseDiscord = 1
+                clearsysmsg
+                useskill 'Discordance'
+                @setvar! sbt_Open 2
+            endif
+        else
+            if timer sbt_Disc1Timer < sbt_EffectCD and sbt_BardT = sbt_Disc1T
+                @setvar! sbt_Disc 1
+            elseif timer sbt_Disc2Timer < sbt_EffectCD and sbt_BardT = sbt_Disc2T
+                @setvar! sbt_Disc 1
+            endif
+            # The closest one has both: work on the pets' target
+            if sbt_Crowd = 1 and sbt_Disc = 1 and sbt_PetT != 0 and sbt_BardT != sbt_PetT
+                @setvar! sbt_BardT sbt_PetT
+                @setvar! sbt_Crowd 0
+                @setvar! sbt_Disc 0
+                if timer sbt_PacTimer < sbt_EffectCD and sbt_BardT = sbt_PacT
+                    @setvar! sbt_Crowd 1
+                elseif sbt_BardT = sbt_Prov1T or sbt_BardT = sbt_Prov2T and timer sbt_ProvTimer < sbt_EffectCD
+                    @setvar! sbt_Crowd 1
+                endif
+                if timer sbt_Disc1Timer < sbt_EffectCD and sbt_BardT = sbt_Disc1T
+                    @setvar! sbt_Disc 1
+                elseif timer sbt_Disc2Timer < sbt_EffectCD and sbt_BardT = sbt_Disc2T
+                    @setvar! sbt_Disc 1
+                endif
+            endif
+
+            # Old effects: read the label to see if they are still there
+            if sbt_BardT = sbt_PacT or sbt_BardT = sbt_Prov1T or sbt_BardT = sbt_Prov2T and sbt_Crowd = 0
+                @setvar! sbt_Check 1
+            elseif sbt_BardT = sbt_Disc1T or sbt_BardT = sbt_Disc2T and sbt_Disc = 0
+                @setvar! sbt_Check 1
+            endif
+            if sbt_Check = 1
+                @setvar! sbt_Check 0
+                getlabel sbt_BardT sbt_TargetDesc
+                if "pacified" in sbt_TargetDesc
+                    @setvar! sbt_PacT sbt_BardT
+                    settimer sbt_PacTimer 7000
+                elseif "provoked" in sbt_TargetDesc
+                    @setvar! sbt_Prov1T sbt_BardT
+                    settimer sbt_ProvTimer 7000
+                elseif sbt_Crowd = 0
+                    if sbt_BardT = sbt_PacT
+                        @setvar! sbt_PacT 0
+                    endif
+                    if sbt_BardT = sbt_Prov1T
+                        @setvar! sbt_Prov1T 0
+                    endif
+                    if sbt_BardT = sbt_Prov2T
+                        @setvar! sbt_Prov2T 0
+                    endif
+                endif
+                if "discord" in sbt_TargetDesc
+                    @setvar! sbt_Disc1T sbt_BardT
+                    settimer sbt_Disc1Timer 7000
+                elseif sbt_Disc = 0
+                    if sbt_BardT = sbt_Disc1T
+                        @setvar! sbt_Disc1T 0
+                    endif
+                    if sbt_BardT = sbt_Disc2T
+                        @setvar! sbt_Disc2T 0
+                    endif
+                endif
+
+            elseif dead sbt_BardT or not find sbt_BardT ground -1 -1 sbt_BardRange
+                // gone
+
+            # Two monsters busy with each other, and discord gets +25 after it
+            elseif sbt_UseProvo = 1 and sbt_Crowd = 0 and sbt_Partner != 0 and sbt_Partner != sbt_BardT and timer sbt_ProvoCdTimer >= sbt_ProvoCD and not dead sbt_Partner
+                @setvar! sbt_BardP sbt_Partner
+                clearsysmsg
+                useskill 'Provocation'
+                @setvar! sbt_Open 1
+
+            # It is next to you: calm it
+            elseif sbt_UsePeace = 1 and sbt_Crowd = 0 and timer sbt_PeaceCdTimer >= sbt_PeaceCD and find sbt_BardT ground -1 -1 sbt_ThreatRange
+                clearsysmsg
+                useskill 'Peacemaking'
+                @setvar! sbt_Open 3
+            elseif sbt_UseDiscord = 1 and sbt_Disc = 0
+                clearsysmsg
+                useskill 'Discordance'
+                @setvar! sbt_Open 2
+            elseif sbt_UsePeace = 1 and sbt_Crowd = 0 and timer sbt_PeaceCdTimer >= sbt_PeaceCD
+                clearsysmsg
+                useskill 'Peacemaking'
+                @setvar! sbt_Open 3
+            endif
+        endif
+        if sbt_Open != 0
+            @setvar! sbt_Phase 1
+            settimer sbt_PhaseTimer 0
+        endif
+
+    # ===== Look around: your own choice, the closest monster, and one
+    # more at a time for provo or for a far patrol =====
+    elseif not targetexists and warmode and not findbuff "PVP" and timer sbt_ScanTimer >= 700
+        settimer sbt_ScanTimer 0
+        @setvar! sbt_Try lasttarget
+        if sbt_Try != sbt_BOT_LT
+            # A last target that was not set by this script: your choice
+            @setvar! sbt_Kind 3
+        elseif dead sbt_Partner or dead sbt_Far or not find sbt_Partner ground -1 -1 sbt_BardRange and sbt_Kind = 1
+            hotkey "Next Non-Friendly Monster Target"
+            @setvar! sbt_Kind 2
+            @setvar! sbt_Try lasttarget
+        else
+            hotkey "Target Closest Non-Friendly Monster"
+            @setvar! sbt_Kind 1
+            @setvar! sbt_Try lasttarget
+        endif
+        @setvar! sbt_BOT_LT sbt_Try
+
+        if dead sbt_Try or not find sbt_Try ground -1 -1 sbt_TargetRange
+            // nobody
+        elseif inlist sbt_IGNORE_CREATURES sbt_Try or inlist sbt_UNSEEN sbt_Try
+            // a pet, or behind a wall
+        elseif noto sbt_Try = "friend" or noto sbt_Try = "innocent" or noto sbt_Try = "invulnerable"
+            // not a monster
+
+        # First time seen: read its label, unless you are hurt
+        elseif sbt_Hurt = 0 and not inlist sbt_KNOWN sbt_Try and sbt_Kind != 2 or not inlist sbt_KNOWN sbt_Try and not find sbt_Near ground -1 -1 sbt_ThreatRange and sbt_Hurt = 0
+            # First contact: call the pets to it while the label comes in
+            @setvar! sbt_Open 0
+            if sbt_Kind = 1 and dead sbt_PetT and followers > 0 and sbt_PetOrder != 3 and sbt_PetsHome = 0 and timer sbt_OrderTimer >= 1500
+                @setvar! sbt_Open 9
+                if sbt_PetOrder = 2
+                    say "All Kill" 128
+                else
+                    say "All Patrol" 128
+                endif
+            endif
+            getlabel sbt_Try sbt_TargetDesc
+            if "(summoned" in sbt_TargetDesc or "(bonded" in sbt_TargetDesc or "(tame" in sbt_TargetDesc or "attle trainer" in sbt_TargetDesc
+                pushlist sbt_IGNORE_CREATURES sbt_Try
+                if sbt_Open = 9
+                    @setvar! sbt_LateCursor 1
+                    settimer sbt_CursorTimer 0
+                endif
+            else
+                pushlist sbt_KNOWN sbt_Try
+                if sbt_Kind != 2
+                    @setvar! sbt_Near sbt_Try
+                    settimer sbt_BardThinkTimer 60000
+                    @setvar! sbt_Turn 2
+                elseif dead sbt_Near
+                    @setvar! sbt_Near sbt_Try
+                endif
+                if sbt_Open = 9
+                    @setvar! sbt_PetT sbt_Try
+                    @setvar! sbt_OrderedT sbt_Try
+                    @setvar! sbt_PetsOut 1
+                    @setvar! sbt_ScoutStep 0
+                    settimer sbt_OrderTimer 0
+                    settimer sbt_PhaseTimer 0
+                    @setvar! sbt_Phase 1
+                    if targetexists
+                        target sbt_Try
+                        @setvar! sbt_Phase 0
+                    endif
+                elseif sbt_Kind = 3
+                    @setvar! sbt_PetT sbt_Try
+                    settimer sbt_PetThinkTimer 60000
+                    @setvar! sbt_Turn 1
+                endif
+            endif
+        elseif sbt_Kind = 1
+            @setvar! sbt_Near sbt_Try
+        elseif sbt_Kind = 3
+            @setvar! sbt_Near sbt_Try
+            @setvar! sbt_PetT sbt_Try
+            overhead "- picked -" 89 sbt_Try
+        elseif sbt_Try = sbt_Near
+            // the closest one again
+        elseif not find sbt_Try ground -1 -1 sbt_BardRange
+            @setvar! sbt_Far sbt_Try
+        elseif dead sbt_Near or not find sbt_Near ground -1 -1 12
+            @setvar! sbt_Near sbt_Try
+        elseif inlist sbt_PROVO_SKIP sbt_Try
+            // cannot be provoked
+        elseif sbt_Try = sbt_Prov1T or sbt_Try = sbt_Prov2T and timer sbt_ProvTimer < sbt_EffectCD
+            // busy already
+        else
+            @setvar! sbt_Partner sbt_Try
+        endif
+
+    # ===== Left war mode: pets back to you =====
+    elseif not warmode and sbt_PetsOut = 1 and sbt_PetsComeBack = 1
+        @setvar! sbt_Act 8
+        @setvar! sbt_PetT 0
+        @setvar! sbt_Near 0
+
+    elseif not warmode and timer sbt_LostTimer >= 1000
+        settimer sbt_LostTimer 0
+        settimer sbt_ScanTimer 60000
+        settimer sbt_PetThinkTimer 0
+        settimer sbt_BardThinkTimer 0
+
+    # ===== Chores, none while you are hurt =====
+    elseif sbt_Hurt = 0
+        # Barding cooldowns were reset
+        if cooldown "Bard Reset" or insysmsg "barding skill cooldowns reset"
+            cooldown "Bard Reset" 0
+            settimer sbt_BardSkillTimer 60000
+            settimer sbt_PeaceCdTimer 60000
+            settimer sbt_ProvoCdTimer 60000
+
+        # Songs, when the bard skills have nothing to do
+        elseif sbt_SongDiscord = 1 and not findbuff "song of discordance" and not targetexists and timer sbt_SongTimer >= sbt_SongRetryCD and timer sbt_BardWaitTimer >= 800
+            @setvar! sbt_Act 5
+        elseif sbt_SongPeace = 1 and not findbuff "song of peacemaking" and not targetexists and timer sbt_SongTimer >= sbt_SongRetryCD and timer sbt_BardWaitTimer >= 800
+            @setvar! sbt_Act 6
+        elseif sbt_SongProvo = 1 and not findbuff "song of provocation" and not targetexists and timer sbt_SongTimer >= sbt_SongRetryCD and timer sbt_BardWaitTimer >= 800
+            @setvar! sbt_Act 7
+
+        elseif diffstam >= sbt_RefreshStamDiff and sbt_UseRefreshPotion = 1 and timer sbt_UseItemTimer >= 750 and findtype 3851 self as sbt_Potion
+            dclick sbt_Potion
+            settimer sbt_UseItemTimer 0
+        elseif warmode and sbt_UseStrengthPotion = 1 and not findbuff "Strength" and timer sbt_UseItemTimer >= 750 and findtype 3849 self as sbt_Potion
+            dclick sbt_Potion
+            settimer sbt_UseItemTimer 0
+        elseif warmode and sbt_UseMagicResistPotion = 1 and not findbuff "Magic Resist" and timer sbt_UseItemTimer >= 750 and findtype 3846 self as sbt_Potion
+            dclick sbt_Potion
+            settimer sbt_UseItemTimer 0
+        elseif sbt_UseFood = 1 and not findbuff "food" and timer sbt_FoodTimer >= 10000 and timer sbt_UseItemTimer >= 750 and findtype "tray" backpack as sbt_FoodItem
+            dclick sbt_FoodItem
+            settimer sbt_FoodTimer 0
+            settimer sbt_UseItemTimer 0
+
+        # Overweight: drop some gold
+        elseif weight > maxweight and sbt_WeightDropGold = 1 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype "gold coin" backpack as sbt_GoldStack
+            settimer sbt_UseItemTimer 0
+            lift sbt_GoldStack sbt_WeightDropGoldAmount
+            if findtype 8198 ground -1 -1 2 as sbt_Corpse
+                drop sbt_Corpse -1 -1 -1
+            else
+                droprelloc 0 0
+            endif
+            wait 300
+            if insysmsg "cannot drop anything"
+                drop backpack -1 -1 -1
+            endif
+
+        # Weight warning
+        elseif diffweight <= sbt_WeightWarnAtDiff and sbt_WeightWarn = 1 and timer sbt_WeightWarnTimer >= sbt_WeightWarnCD
+            overhead "- weight -" 33
+            settimer sbt_WeightWarnTimer 0
+
+        # Disarmed: put the weapon back in hand
+        elseif sbt_CurrentRightHandWeapon != 0 and find sbt_CurrentRightHandWeapon backpack and not casting and timer sbt_UseItemTimer >= sbt_UseItemCD
+            dclick sbt_CurrentRightHandWeapon
+            settimer sbt_UseItemTimer 0
+        elseif sbt_CurrentLeftHandWeapon != 0 and find sbt_CurrentLeftHandWeapon backpack and not casting and timer sbt_UseItemTimer >= sbt_UseItemCD
+            dclick sbt_CurrentLeftHandWeapon
+            settimer sbt_UseItemTimer 0
+
+        # New item in hand: remember it, unless it is a crook
+        elseif sbt_ReEquipWeapon = 1 and findlayer self righthand as sbt_Hand and sbt_Hand != sbt_SeenRight
+            @setvar! sbt_SeenRight sbt_Hand
+            @setvar! sbt_CurrentRightHandWeapon 0
+            getlabel sbt_Hand sbt_WeapDesc
+            if "crook" in sbt_WeapDesc
+                // never re-equipped
+            else
+                @setvar! sbt_CurrentRightHandWeapon sbt_Hand
+            endif
+        elseif sbt_ReEquipWeapon = 1 and findlayer self lefthand as sbt_Hand and sbt_Hand != sbt_SeenLeft
+            @setvar! sbt_SeenLeft sbt_Hand
+            @setvar! sbt_CurrentLeftHandWeapon 0
+            getlabel sbt_Hand sbt_WeapDesc
+            if "crook" in sbt_WeapDesc
+                // never re-equipped
+            else
+                @setvar! sbt_CurrentLeftHandWeapon sbt_Hand
+            endif
+
+        # Thief alert: red pouches went down and this script did not use one
+        elseif sbt_PouchThiefAlert = 1 and timer sbt_PouchCountTimer >= 5000
+            settimer sbt_PouchCountTimer 0
+            if counttype 3705 backpack 38 < sbt_RedPouchCountTotal and timer sbt_PouchTimer >= 6000
+                overhead "- thief -" 33
+            endif
+            @setvar! sbt_RedPouchCountTotal 0
+            if counttype 3705 backpack 38 as sbt_RedPouchCount
+                @setvar! sbt_RedPouchCountTotal sbt_RedPouchCount
+            endif
+
+        # Keep one shepherd crook activated
+        # deactivated is checked first because it contains activated
+        elseif sbt_KeepCrookActive = 1 and followers > 0 and timer sbt_CrookCheckTimer >= sbt_CrookCheckCD
+            settimer sbt_CrookCheckTimer 0
+            @setvar! sbt_CrookOn 0
+            @setvar! sbt_CrookOff 0
+            @clearignore
+            while sbt_CrookOn = 0 and findtype 3713 self as sbt_Crook
+                @ignore sbt_Crook
+                getlabel sbt_Crook sbt_CrookDesc
+                if "unidentified" in sbt_CrookDesc
+                    // skipped
+                elseif "deactivated" in sbt_CrookDesc
+                    @setvar! sbt_CrookOff sbt_Crook
+                elseif "activated" in sbt_CrookDesc
+                    @setvar! sbt_CrookOn sbt_Crook
+                else
+                    @setvar! sbt_CrookOff sbt_Crook
+                endif
+            endwhile
+            @clearignore
+            if sbt_CrookOn = 0 and sbt_CrookOff != 0
+                dclick sbt_CrookOff
+                settimer sbt_UseItemTimer 0
+                overhead "- crook -" 68
+            endif
+
+        # Forget skipped creatures now and then
+        elseif timer sbt_ForgetTimer >= 5000
+            clearlist sbt_UNSEEN
+            settimer sbt_ForgetTimer 0
+        elseif timer sbt_KnownTimer >= 120000
+            clearlist sbt_KNOWN
+            clearlist sbt_PROVO_SKIP
+            settimer sbt_KnownTimer 0
+        elseif sbt_PetT != 0 and sbt_ShowTargetMarker = 1 and timer sbt_MarkerTimer >= 2500
+            overhead "- target -" 89 sbt_PetT
+            settimer sbt_MarkerTimer 0
+
+        # Valuables into a red trapped pouch, one loose item per pass
+        elseif sbt_StashValuables = 1 and not warmode and not paralyzed and timer sbt_StashTimer >= sbt_StashCD and timer sbt_StashStepTimer >= 900
+            settimer sbt_StashStepTimer 0
+            if insysmsg "cannot hold more"
+                overhead "- pouchfull -" 33
+                settimer sbt_StashTimer 0
+                @setvar! sbt_StashMoved 0
+            elseif not findtype 3985|4025|17686|4026|5356|70148|70151|70154|70157|3827|8826|22336|17087|37181|43206|29040 backpack any any 1
+                settimer sbt_StashTimer 0
+                if sbt_StashMoved = 1 and sbt_Noise = 1
+                    overhead "- stashed -" 68
+                endif
+                @setvar! sbt_StashMoved 0
+            elseif findtype 3705 backpack 38 as sbt_Pouch and findtype 3985|4025|17686|4026|5356|70148|70151|70154|70157|3827|8826|22336|17087|37181|43206|29040 backpack any any 1 as sbt_StashItem
+                @setvar! sbt_StashPouch sbt_Pouch
+                lift sbt_StashItem 60000
+                wait 300
+                drop sbt_Pouch -1 -1 -1
+                @setvar! sbt_StashMoved 1
+            else
+                overhead "- nopouch -" 33
+                settimer sbt_StashTimer 0
+            endif
         endif
     endif
+
 endwhile
 
 while dead
