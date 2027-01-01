@@ -194,7 +194,9 @@ Each lesson says where it comes from:
   target, then All Guard, and no peace before that. [game: Sir, 31 Dec 2026]
 - **One patrol per fight is not enough:** 2.3 sent one and then stayed on guard. Sir: "it's not patrolling in correctly,
   and it's certainly not saying guard me after". Send it for every new target, as roro does, and say guard after a
-  fixed time. [game: the failure. The cause is my reading]
+  fixed time. 2.4 does that and feels good. [game: Sir, 31 Dec 2026]
+- **A timed order in a long loop comes late:** the loop checks a timer only where the check stands. Start the timer at
+  the order itself, not after the next label read, and repeat the check before and inside the slow parts. [engine test]
 - **All Kill from close up:** the monster attacks you first when you are in its range. [doc: wiki Animal Taming]
 - **Have the pets arrived?** Razor only gives distances from you, so a script can't see it directly. Judging it by the
   pet's distance went wrong in 2.3, so use a fixed time. [game + src]
@@ -241,7 +243,7 @@ Each lesson says where it comes from:
 | distro-loot | Works in game. Everything Sir had was sent, the skinning map included. 12 Dec: loose items only (keeper pouches left alone), rares by type ID from nev0r's list, arcane scrolls sent, empty check as in released scripts |
 | recycle-while-farming | Sir's Jaseowns script with Sir's keep levels, in use. 12 Dec: loose items only, weapons in hand never broken down, dual wield and throwing weapons from Jase's 6/01/2026 version, arcane scrolls no longer dropped |
 | dexxer 1.4.13 | 1.4.12 worked in game (better survival, stays on target, a bit snappier). 1.4.13 uses Knightly instead of Knave (Sir's choice, 11 Dec), not tested yet |
-| tribard/shagrath_bardtamer_helper 2.4 | Made from the original 1.3.1, which Sir says "worked pretty darn well". 2.0 to 2.2 were rewrites: each did better in simulation and Sir died with them in game, so they are dropped. Added to 1.3.1, each with a switch: roro's own patrol code (12 tiles, works in play says Sir), sent for every new target, then All Guard Me after 3 s, next target when the closest is a pet or out of sight, shorter provo partner search, target name read once, no-potion warning. Sir on 2.3 (31 Dec): "Feels better though", but the patrol was wrong and guard never came. 2.4 fixes those two and has not been run in game. In the script engine all 299 patrols were followed by guard, usually about 5 s later because the loop is long |
+| tribard/shagrath_bardtamer_helper 2.6 | Made from the original 1.3.1, which Sir says "worked pretty darn well". 2.0 to 2.2 were rewrites: each did better in simulation and Sir died with them in game, so they are dropped. Added to 1.3.1, each with a switch: roro's own patrol code (12 tiles, works in play says Sir), sent for every new target, then All Guard Me after 3 s, next target when the closest is a pet or out of sight, shorter provo partner search, target name read once, no-potion warning. Sir on 2.3 (31 Dec): "Feels better though", but the patrol was wrong and guard never came. 2.4 fixed those two, and Sir played it: "Starting to feel good now" [game]. It is for the Time Dungeon, so it has to be quick, and Sir wants guard 3 to 4 s after the patrol. 2.5 and 2.6 change only that. In the script engine guard came after a median 4.7 s in 2.4, 4.1 s in 2.5 and 3.7 s in 2.6, with bard skills as often as before. 2.6 not run in game. Change it only in small steps |
 | travel-next-spot | Not tested: farm runes farm1 to farm3 not set up yet. 12 Dec: recalls again if interrupted |
 | red-escape-block, quick-escape-gate | Not tested. 12 Dec: red escape recalls to HOA GH and again if interrupted. Its detection matches Glacier 4.0.2 exactly |
 

@@ -1,5 +1,5 @@
 #####################################################################
-# SHAGRATH BARDTAMER HELPER  v2.4
+# SHAGRATH BARDTAMER HELPER  v2.6
 # Author: Shagrath (v1.3.1), with a patrol section added in v2.3
 # Patrol section: roro's Bow Tamer Bot
 # Shard: UO Outlands - Razor (ClassicUO)
@@ -26,6 +26,10 @@
 #
 
 # CHANGES
+#   v2.6  The time to All Guard Me runs from the moment the pets are sent,
+#         so it comes about half a second sooner.
+#   v2.5  All Guard Me comes sooner: its time is also checked during the
+#         bard skills.
 #   v2.4  All Patrol goes out for every new monster, as in roro's script,
 #         and All Guard Me always follows after sbt_PatrolTime.
 #         The attack order waits until the patrol is over.
@@ -186,12 +190,12 @@
 #####################################################################
 
 # --- Version banner ---
-@setvar! sbt_Version 240
+@setvar! sbt_Version 260
 if not varexist sbt_ShownVersion
     @setvar! sbt_ShownVersion 0
 endif
 if sbt_ShownVersion != sbt_Version
-    overhead "Shagrath BardTamer Helper v2.4" 89
+    overhead "Shagrath BardTamer Helper v2.6" 89
     @setvar! sbt_ShownVersion sbt_Version
 endif
 
@@ -311,6 +315,13 @@ createlist sbt_PROVO_SKIP
 # MAIN LOOP
 #####################################################################
 while not dead
+
+    # --- Patrol: All Guard Me on time, also checked during the bard skills ---
+    if sbt_Pets = 2 and timer sbt_PatrolTimer >= sbt_PatrolTime
+        say "All Guard Me" 128
+        @setvar! sbt_Pets 3
+        settimer sbt_PatrolTimer 0
+    endif
 
     # --- Stop when hidden ---
     if sbt_StopWhenHidden = 1 and hidden
@@ -617,6 +628,13 @@ while not dead
 
     endif
 
+    # --- Patrol: All Guard Me on time, before a new target is looked up ---
+    if sbt_Pets = 2 and timer sbt_PatrolTimer >= sbt_PatrolTime
+        say "All Guard Me" 128
+        @setvar! sbt_Pets 3
+        settimer sbt_PatrolTimer 0
+    endif
+
     # --- Targeting (war mode) ---
     @setvar! sbt_TargetValid 0
     @setvar! sbt_Fight 0
@@ -725,6 +743,8 @@ while not dead
             wft 1000
             if targetexists
                 target sbt_BOT_TARGET
+                # The time to All Guard Me runs from here
+                settimer sbt_PatrolTimer 0
                 getlabel backpack sbt_Ping
                 if insysmsg "Target cannot be seen"
                     # Not sent: another one next time
@@ -736,7 +756,6 @@ while not dead
                 else
                     @setvar! sbt_PatrolT sbt_BOT_TARGET
                     @setvar! sbt_Pets 2
-                    settimer sbt_PatrolTimer 0
                 endif
             endif
         endif
@@ -916,6 +935,11 @@ while not dead
             # Search a partner: cycle Next until a valid one is found
             @setvar! sbt_FirstTry 0
             for 10
+                if sbt_Pets = 2 and timer sbt_PatrolTimer >= sbt_PatrolTime
+                    say "All Guard Me" 128
+                    @setvar! sbt_Pets 3
+                    settimer sbt_PatrolTimer 0
+                endif
                 hotkey "Next Non-Friendly Monster Target"
                 if sbt_FastSearch = 0
                     getlabel backpack sbt_Ping
@@ -986,6 +1010,11 @@ while not dead
                 endif
                 @setvar! sbt_Res 0
                 for 10
+                    if sbt_Pets = 2 and timer sbt_PatrolTimer >= sbt_PatrolTime
+                        say "All Guard Me" 128
+                        @setvar! sbt_Pets 3
+                        settimer sbt_PatrolTimer 0
+                    endif
                     if insysmsg "You play successfully"
                         @setvar! sbt_Res 1
                         break
@@ -1056,6 +1085,13 @@ while not dead
             endif
         endif
 
+        # On time even when a skill took long
+        if sbt_Pets = 2 and timer sbt_PatrolTimer >= sbt_PatrolTime
+            say "All Guard Me" 128
+            @setvar! sbt_Pets 3
+            settimer sbt_PatrolTimer 0
+        endif
+
         # --- Discordance ---
         if sbt_UseDiscord = 1 and sbt_SkipDiscord = 0 and sbt_BardReady = 1
             @setvar! sbt_BardReady 0
@@ -1080,6 +1116,11 @@ while not dead
                 target sbt_BOT_TARGET
                 @setvar! sbt_Res 0
                 for 10
+                    if sbt_Pets = 2 and timer sbt_PatrolTimer >= sbt_PatrolTime
+                        say "All Guard Me" 128
+                        @setvar! sbt_Pets 3
+                        settimer sbt_PatrolTimer 0
+                    endif
                     if insysmsg "You play successfully"
                         @setvar! sbt_Res 1
                         break
