@@ -1,0 +1,1180 @@
+#####################################################################
+# BARD DEXXER with ALCHEMY and WEAPON POISON, DISCORD FIRST  v1.0
+# Barding, targeting and potions: Shagrath BardTamer Helper (v1.3.1, 2.7)
+# Alchemy: Lord Glacier's Dexxer Auto Pilot and Jaseowns
+# Bandages: Jaseowns. Weapon poison: Balan and Jaseowns
+# Shard: UO Outlands - Razor (ClassicUO)
+#
+# For a weapon fighter with bard skills, no pets. Nothing to fill in:
+# the script reads your skills and leaves out what you don't have.
+#
+# WHAT IT DOES
+# Always on:
+#   bandages, potions, food, poison on the weapon,
+#   a cure potion on bleed or disease (Panacea)
+#   red pouch, weight warning, bard songs, weapon back in hand,
+#   emergency area peace when your HP drops
+# Out of war mode only:
+#   valuables stash, moves loot of value into a red trapped pouch
+# In war mode only:
+#   picks and attacks the closest monster, throws explosion potions at it,
+#   provocation, discordance, peacemaking
+#   You walk, the script does not. To switch monster, set it as your
+#   Last Target.
+#
+# NEEDS
+#   Poison potions of one kind only: the first kind in the weapon's menu
+#   is the one that gets applied. Poison works on fencing weapons and
+#   one-handed swords.
+#   Purple (explosion) potions, heal, cure, refresh, strength, agility and
+#   magic resist potions. An instrument in the backpack, clean bandages.
+#   80 Alchemy for explosion potions and Panacea. From 80 the potion
+#   sticks to the monster and does not hurt you or other players.
+#
+# INSTALL
+#   Save in Scripts\PVM\Bard as alchemy_discord_first.razor
+#   Another folder or name: edit the pushlist sbt_Main line after the
+#   settings. Your sbt_ bard keys then restart this script.
+#####################################################################
+
+#####################################################################
+# SETTINGS - change only the values in this section
+# Switches: 1 = on, 0 = off.  Times are in milliseconds.
+#####################################################################
+
+# --- Script ---
+@setvar! sbt_StopWhenHidden 1
+# 1 = all messages, 0 = only critical messages
+@setvar! sbt_Noise 1
+@setvar! sbt_Debug 0
+
+# --- Healing and items ---
+# Bandage when at least this many hit points are missing, or when
+# poisoned, bleeding or diseased
+@setvar! sbt_UseBandages 1
+@setvar! sbt_BandageHpDiff 5
+@setvar! sbt_UseItemCD 750
+
+# --- Potions ---
+@setvar! sbt_UseCurePotion 1
+@setvar! sbt_CureHpDiff 1
+@setvar! sbt_UseHealPotion 1
+@setvar! sbt_HealHpDiff 35
+@setvar! sbt_UseRefreshPotion 1
+@setvar! sbt_RefreshStamDiff 50
+# Strength, Agility and Magic Resist are used only in war mode
+@setvar! sbt_UseStrengthPotion 1
+@setvar! sbt_UseAgilityPotion 1
+@setvar! sbt_UseMagicResistPotion 1
+
+# Warning every 30 seconds when heal, cure, poison or explosion
+# potions or bandages run out
+@setvar! sbt_NoPotionWarn 1
+
+# --- Weapon poison ---
+# Applies a poison potion when the weapon has no poison charges left
+@setvar! sbt_UseWeaponPoison 1
+# How often the weapon is looked at for poison charges
+@setvar! sbt_PoisonCheckCD 10000
+
+# --- Alchemy (both need 80 Alchemy) ---
+# Throws an explosion potion at your target whenever one is ready, but
+# not while you need a heal potion (sbt_HealHpDiff above)
+@setvar! sbt_UseExplosion 1
+# How close the monster must be, in tiles (12 at most)
+@setvar! sbt_ExplosionRange 2
+# Panacea: a cure potion on bleed or disease, once per 30 seconds.
+# Set to 0 if Panacea is not unlocked in your Potion Codex
+@setvar! sbt_UsePanacea 1
+
+# --- Food buff (eats from a tray in the backpack) ---
+@setvar! sbt_UseFood 1
+
+# --- Red pouch ---
+@setvar! sbt_UseRedPouch 1
+@setvar! sbt_PouchThiefAlert 1
+
+# --- Valuables stash (out of war mode only) ---
+# Moves valuables from the backpack into the first red trapped pouch.
+# Items: aspect and chromatic cores, aspect and chromatic distillations,
+# treasure and harvest maps, arcane scrolls, skill scrolls of any color,
+# skill balls, mastercrafting diagrams, survival gear, mastery chain
+# links and link reforging tools.
+# Note: arcane scrolls share their type with plain blank scrolls.
+@setvar! sbt_StashValuables 1
+@setvar! sbt_StashCD 30000
+
+# --- Weight ---
+@setvar! sbt_WeightWarn 1
+@setvar! sbt_WeightWarnAtDiff 10
+@setvar! sbt_WeightWarnCD 5000
+# Drops gold on a corpse or on the ground when overweight
+@setvar! sbt_WeightDropGold 1
+@setvar! sbt_WeightDropGoldAmount 200
+
+# --- Weapon ---
+# Re-equips a disarmed weapon or shield
+@setvar! sbt_ReEquipWeapon 1
+
+# --- Bard songs upkeep ---
+@setvar! sbt_SongDiscord 1
+@setvar! sbt_SongPeace 1
+@setvar! sbt_SongProvo 1
+@setvar! sbt_SongRetryCD 10000
+
+# --- Targeting (war mode) ---
+@setvar! sbt_TargetRange 10
+# Attack each new target at once, and again after this time
+@setvar! sbt_UseAttack 1
+@setvar! sbt_ReissueAttackCD 3000
+@setvar! sbt_ShowTargetMarker 1
+@setvar! sbt_TargetMarkerCD 2000
+
+# When the closest monster is somebody's pet, or a bard skill could not
+# see it, take the next one
+@setvar! sbt_SkipBlocked 1
+# Read the name of a target once instead of in every loop
+@setvar! sbt_LabelOnce 1
+
+# --- Barding (war mode) ---
+@setvar! sbt_UseDiscord 1
+@setvar! sbt_UsePeace 1
+@setvar! sbt_UseProvo 1
+# Order on each target: discord, then peace, then provo when another
+# monster is close enough. A skill that fails gets its next try after the
+# others had their turn
+# Shared delay between two barding skills
+@setvar! sbt_BardSkillCD 5000
+# Retry delay after You must wait a few moments
+@setvar! sbt_MustWaitRetryCD 1000
+# Do not repeat the same skill on the same creature for this long
+@setvar! sbt_DiscordHoldCD 20000
+@setvar! sbt_PeaceHoldCD 15000
+@setvar! sbt_ProvoHoldCD 20000
+
+# --- Provocation partner search ---
+# Max distance from you of both creatures
+@setvar! sbt_ProvoRange 8
+# Wait this long before searching again when no partner is found
+@setvar! sbt_ProvoRetryCD 3000
+# Creatures out of sight or not provokable are skipped for this long
+@setvar! sbt_ProvoSkipClearCD 20000
+# Stop the search after one round through the creatures on screen
+@setvar! sbt_FastSearch 1
+# Number of search tries: edit the number in the line  for 10  below
+
+# --- Emergency area peace (always on) ---
+@setvar! sbt_UseEmergencyPeace 1
+# Triggers when you have lost at least this many hit points
+@setvar! sbt_EmergencyPeaceDiffHits 60
+
+#####################################################################
+# END OF SETTINGS
+#####################################################################
+# --- Version banner ---
+@setvar! sbt_Version 1000
+if not varexist sbt_AlcDiscShownVersion
+ @setvar! sbt_AlcDiscShownVersion 0
+endif
+if sbt_AlcDiscShownVersion != sbt_Version
+ overhead "Alchemy Bard Dexxer, discord first v1.0" 89
+ @setvar! sbt_AlcDiscShownVersion sbt_Version
+endif
+# --- Skills you don't have are switched off ---
+if skill "Provocation" < 1
+ @setvar! sbt_UseProvo 0
+ @setvar! sbt_SongProvo 0
+endif
+if skill "Discordance" < 1
+ @setvar! sbt_UseDiscord 0
+ @setvar! sbt_SongDiscord 0
+endif
+if skill "Peacemaking" < 1
+ @setvar! sbt_UsePeace 0
+ @setvar! sbt_SongPeace 0
+ @setvar! sbt_UseEmergencyPeace 0
+endif
+if skill "Healing" < 1
+ @setvar! sbt_UseBandages 0
+endif
+if skill "Poisoning" < 1
+ @setvar! sbt_UseWeaponPoison 0
+endif
+if skill "Alchemy" < 80
+ @setvar! sbt_UseExplosion 0
+ @setvar! sbt_UsePanacea 0
+endif
+# --- Bandage time by dexterity (Jaseowns) ---
+@setvar! sbt_BandageCD 15000
+if dex >= 100
+ @setvar! sbt_BandageCD 6500
+elseif dex >= 85
+ @setvar! sbt_BandageCD 8000
+elseif dex >= 70
+ @setvar! sbt_BandageCD 9000
+elseif dex >= 55
+ @setvar! sbt_BandageCD 10000
+elseif dex >= 40
+ @setvar! sbt_BandageCD 11000
+elseif dex >= 25
+ @setvar! sbt_BandageCD 12000
+endif
+# --- Restart list used by the bard keys ---
+removelist sbt_Main
+createlist sbt_Main
+# If you saved the helper in another folder, edit the path on the next line
+pushlist sbt_Main "Play Script: PVM\Bard\alchemy_discord_first"
+# --- Clean start ---
+@clearignore
+clearsysmsg
+# --- Timers (created once, kept when a bard key restarts the helper) ---
+if not timerexists sbt_UseItemTimer
+ settimer sbt_UseItemTimer sbt_UseItemCD
+endif
+if not timerexists sbt_BandageTimer
+ settimer sbt_BandageTimer 60000
+endif
+if not timerexists sbt_HealLookTimer
+ settimer sbt_HealLookTimer 60000
+endif
+if not timerexists sbt_BuffPotionTimer
+ settimer sbt_BuffPotionTimer 60000
+endif
+if not timerexists sbt_ChoreTimer
+ settimer sbt_ChoreTimer 60000
+endif
+if not timerexists sbt_PoisonTimer
+ settimer sbt_PoisonTimer 60000
+endif
+if not timerexists sbt_PoisonTryTimer
+ settimer sbt_PoisonTryTimer 60000
+endif
+if not timerexists sbt_ThrowTimer
+ settimer sbt_ThrowTimer 60000
+endif
+if not timerexists sbt_ThrowLookTimer
+ settimer sbt_ThrowLookTimer 60000
+endif
+if not timerexists sbt_PanaceaTimer
+ settimer sbt_PanaceaTimer 60000
+endif
+if not timerexists sbt_WeightWarnTimer
+ settimer sbt_WeightWarnTimer sbt_WeightWarnCD
+endif
+if not timerexists sbt_SongTimer
+ settimer sbt_SongTimer sbt_SongRetryCD
+endif
+if not timerexists sbt_ReissueAttackTimer
+ settimer sbt_ReissueAttackTimer sbt_ReissueAttackCD
+endif
+if not timerexists sbt_TargetMarkerTimer
+ settimer sbt_TargetMarkerTimer sbt_TargetMarkerCD
+endif
+if not timerexists sbt_BardSkillTimer
+ settimer sbt_BardSkillTimer sbt_BardSkillCD
+endif
+if not timerexists sbt_BardWaitTimer
+ settimer sbt_BardWaitTimer sbt_MustWaitRetryCD
+endif
+if not timerexists sbt_StashTimer
+ settimer sbt_StashTimer sbt_StashCD
+endif
+if not timerexists sbt_ProvoRetryTimer
+ settimer sbt_ProvoRetryTimer sbt_ProvoRetryCD
+endif
+if not timerexists sbt_DiscordedTimer
+ settimer sbt_DiscordedTimer sbt_DiscordHoldCD
+endif
+if not timerexists sbt_PacifiedTimer
+ settimer sbt_PacifiedTimer sbt_PeaceHoldCD
+endif
+if not timerexists sbt_ProvokedTimer
+ settimer sbt_ProvokedTimer sbt_ProvoHoldCD
+endif
+if not timerexists sbt_NoPotionTimer
+ settimer sbt_NoPotionTimer 60000
+endif
+settimer sbt_ProvoSkipClearTimer 0
+# --- State (kept when a bard key restarts the helper) ---
+if not varexist sbt_BOT_TARGET
+ @setvar! sbt_BOT_TARGET 0
+endif
+if not varexist sbt_BOT_LT
+ @setvar! sbt_BOT_LT 0
+endif
+if not varexist sbt_DiscordedT
+ @setvar! sbt_DiscordedT 0
+endif
+if not varexist sbt_PacifiedT
+ @setvar! sbt_PacifiedT 0
+endif
+if not varexist sbt_ProvokedT
+ @setvar! sbt_ProvokedT 0
+endif
+if not varexist sbt_NotoShown
+ @setvar! sbt_NotoShown 0
+endif
+if not varexist sbt_TurnTarget
+ @setvar! sbt_TurnTarget 0
+endif
+if not varexist sbt_BardStep
+ @setvar! sbt_BardStep 0
+endif
+@setvar! sbt_CheckedT 0
+@setvar! sbt_RedPouchCountTotal 0
+@setvar! sbt_CurrentRightHandWeapon 0
+@setvar! sbt_CurrentLeftHandWeapon 0
+@setvar! sbt_TargetValid 0
+@setvar! sbt_AttackT 0
+@setvar! sbt_ThrowOpen 0
+removelist sbt_PoisonTries
+createlist sbt_PoisonTries
+@setvar! sbt_BARD_TARGET1 0
+@setvar! sbt_BARD_TARGET2 0
+removelist sbt_IGNORE_CREATURES
+createlist sbt_IGNORE_CREATURES
+removelist sbt_PROVO_SKIP
+createlist sbt_PROVO_SKIP
+while not dead
+ # --- Stop when hidden ---
+ if sbt_StopWhenHidden = 1 and hidden
+  overhead "- hidden -" 33
+  warmode off
+  stop
+ endif
+ # --- Health: bandage, cure, Panacea, heal potion ---
+ if diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease"
+  if sbt_UseBandages = 1 and not bandaging and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
+   hotkey 'Bandage Self'
+   settimer sbt_BandageTimer 0
+  endif
+  if sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+   dclick sbt_Potion
+   settimer sbt_UseItemTimer 0
+  elseif sbt_UsePanacea = 1 and not poisoned and not queued and timer sbt_PanaceaTimer >= 30000 and timer sbt_UseItemTimer >= sbt_UseItemCD and not findbuff "panacea potion cooldown" and findtype 3847 self as sbt_Potion
+   if findbuff "bleed" or findbuff "disease"
+    dclick sbt_Potion
+    settimer sbt_UseItemTimer 0
+    settimer sbt_PanaceaTimer 0
+    overhead "- panacea -" 88
+   endif
+  endif
+  if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealLookTimer >= 1000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+   settimer sbt_HealLookTimer 0
+   getlabel sbt_Potion sbt_PotionDesc
+   if "next usable in" in sbt_PotionDesc
+   else
+    dclick sbt_Potion
+    settimer sbt_UseItemTimer 0
+   endif
+  endif
+ endif
+ # --- Red pouch: break paralyze ---
+ if sbt_UseRedPouch = 1 and paralyzed and findtype "pouch" backpack 38 as sbt_RedPouch
+  dclick sbt_RedPouch
+  getlabel backpack sbt_Ping
+  if counttype 3705 backpack 38 as sbt_RedPouchCount
+   @setvar! sbt_RedPouchCountTotal sbt_RedPouchCount
+  endif
+ endif
+ # --- Re-equip a disarmed weapon ---
+ if sbt_ReEquipWeapon = 1 and not casting and not queued and sbt_CurrentRightHandWeapon != 0 and find sbt_CurrentRightHandWeapon backpack and timer sbt_UseItemTimer >= sbt_UseItemCD
+  dclick sbt_CurrentRightHandWeapon
+  settimer sbt_UseItemTimer 0
+ elseif not queued and sbt_CurrentLeftHandWeapon != 0 and find sbt_CurrentLeftHandWeapon backpack and timer sbt_UseItemTimer >= sbt_UseItemCD
+  dclick sbt_CurrentLeftHandWeapon
+  settimer sbt_UseItemTimer 0
+ endif
+ # --- Refresh, buff potions and food, one per pass ---
+ if timer sbt_BuffPotionTimer >= 1500 and timer sbt_UseItemTimer >= sbt_UseItemCD and not queued
+  settimer sbt_BuffPotionTimer 0
+  if sbt_UseRefreshPotion = 1 and diffstam >= sbt_RefreshStamDiff and findtype 3851 self as sbt_Potion
+   dclick sbt_Potion
+   settimer sbt_UseItemTimer 0
+  elseif sbt_UseStrengthPotion = 1 and warmode and not findbuff "Strength" and findtype 3849 self as sbt_Potion
+   dclick sbt_Potion
+   settimer sbt_UseItemTimer 0
+  elseif sbt_UseAgilityPotion = 1 and warmode and not findbuff "Agility" and findtype 3848 self as sbt_Potion
+   dclick sbt_Potion
+   settimer sbt_UseItemTimer 0
+  elseif sbt_UseMagicResistPotion = 1 and warmode and not findbuff "Magic Resist" and findtype 3846 self as sbt_Potion
+   dclick sbt_Potion
+   settimer sbt_UseItemTimer 0
+  elseif sbt_UseFood = 1 and not findbuff "food" and findtype "tray" backpack as sbt_Potion
+   dclick sbt_Potion
+   settimer sbt_UseItemTimer 0
+  endif
+ endif
+ # --- Weapon poison (Balan's method: menu 0, 4.2 seconds between tries) ---
+ if timer sbt_PoisonTimer >= sbt_PoisonCheckCD or list sbt_PoisonTries > 0 and sbt_UseWeaponPoison = 1 and timer sbt_PoisonTryTimer >= 4200 and diffhits < sbt_HealHpDiff and not poisoned and not paralyzed and not targetexists and timer sbt_UseItemTimer >= sbt_UseItemCD
+  settimer sbt_PoisonTimer 0
+  settimer sbt_PoisonTryTimer 0
+  if insysmsg "fail to apply"
+   clearlist sbt_PoisonTries
+  endif
+  @setvar! sbt_PoisonWeapon 0
+  if findlayer self righthand as sbt_InHand
+   @setvar! sbt_PoisonWeapon sbt_InHand
+  elseif findtype "short spear|long spear|pitchfork|30988|5049|3934|3937|5046|5119|5185|5125|5121|5123|3938|30992|30989|30997|30998|31176|30996|31188|3719|67773|67775|67776|67777|67778" lefthand as sbt_InHand
+   @setvar! sbt_PoisonWeapon sbt_InHand
+  endif
+  if insysmsg "apply the poison"
+   clearlist sbt_PoisonTries
+   overhead "- weapon poisoned -" 68
+  elseif sbt_PoisonWeapon != 0
+   getlabel sbt_PoisonWeapon sbt_PoisonDesc
+   if "poison charge" in sbt_PoisonDesc
+    clearlist sbt_PoisonTries
+   elseif list sbt_PoisonTries >= 4
+    clearlist sbt_PoisonTries
+    overhead "- this weapon takes no poison -" 33
+    settimer sbt_PoisonTimer -50000
+   elseif findtype 3850 self
+    if sbt_Noise = 1
+     overhead "- poisoning weapon -" 53
+    endif
+    menu sbt_PoisonWeapon 0
+    pushlist sbt_PoisonTries sbt_PoisonWeapon
+    settimer sbt_UseItemTimer 0
+    settimer sbt_PoisonTryTimer 0
+   else
+    clearlist sbt_PoisonTries
+   endif
+  endif
+ endif
+ if sbt_TargetValid = 0 and timer sbt_ChoreTimer >= 2000 or timer sbt_ChoreTimer >= 12000
+ settimer sbt_ChoreTimer 0
+ # --- Red pouch: thief alert ---
+ if sbt_PouchThiefAlert = 1 and counttype 3705 backpack 38 as sbt_RedPouchCount
+  if sbt_RedPouchCountTotal != 0 and sbt_RedPouchCountTotal != sbt_RedPouchCount
+   overhead "- thief -" 33
+  else
+   @setvar! sbt_RedPouchCountTotal sbt_RedPouchCount
+  endif
+ endif
+ # --- No potions left ---
+ if sbt_NoPotionWarn = 1 and timer sbt_NoPotionTimer >= 30000
+  settimer sbt_NoPotionTimer 0
+  if not findtype 3852 self
+   overhead "- no heal potions -" 33
+  endif
+  if not findtype 3847 self
+   overhead "- no cure potions -" 33
+  endif
+  if sbt_UseWeaponPoison = 1 and not findtype 3850 self
+   overhead "- no poison potions -" 33
+  endif
+  if sbt_UseExplosion = 1 and not findtype 3853 self
+   overhead "- no explosion potions -" 33
+  endif
+  if sbt_UseBandages = 1 and not findtype "clean bandage%s%" backpack
+   overhead "- no bandages -" 33
+  endif
+ endif
+ # --- Valuables stash: loot of value into a red trapped pouch ---
+ if sbt_StashValuables = 1 and timer sbt_StashTimer >= sbt_StashCD
+  settimer sbt_StashTimer 0
+  if warmode or paralyzed
+   if sbt_Debug = 1
+    overhead "[dbg] stash skip warmode" 946
+   endif
+  elseif findtype 3705 backpack 38 as sbt_StashPouch
+   if sbt_Debug = 1
+    overhead "[dbg] stash pouch ok" 946
+   endif
+   @setvar! sbt_StashMoved 0
+   while insysmsg "cannot hold more"
+   endwhile
+   @clearignore
+   while findtype 3985|4025|17686|4026|5356|70148|70151|70154|70157|3827|8826|22336|17087|37181|43206|29040 sbt_StashPouch as sbt_StashItem
+    @ignore sbt_StashItem
+   endwhile
+   while findtype 3985|4025|17686|4026|5356|70148|70151|70154|70157|3827|8826|22336|17087|37181|43206|29040 backpack as sbt_StashItem
+    @ignore sbt_StashItem
+    if sbt_Debug = 1
+     overhead "[dbg] stash move" 946
+    endif
+    lift sbt_StashItem 60000
+    wait 300
+    drop sbt_StashPouch -1 -1 -1
+    wait 600
+    if insysmsg "cannot hold more"
+     overhead "- pouchfull -" 33
+     break
+    endif
+    @setvar! sbt_StashMoved 1
+    if warmode or paralyzed
+     break
+    endif
+   endwhile
+   @clearignore
+   if sbt_StashMoved = 1 and sbt_Noise = 1
+    overhead "- stashed -" 68
+   endif
+  elseif findtype 3985|4025|17686|4026|5356|70148|70151|70154|70157|3827|8826|22336|17087|37181|43206|29040 backpack
+   overhead "- nopouch -" 33
+  elseif sbt_Debug = 1
+   overhead "[dbg] stash nothing" 946
+  endif
+ endif
+ # --- Weight warning ---
+ if sbt_WeightWarn = 1 and timer sbt_WeightWarnTimer >= sbt_WeightWarnCD
+  if diffweight <= sbt_WeightWarnAtDiff or weight >= maxweight
+   overhead "- weight -" 33
+   settimer sbt_WeightWarnTimer 0
+  endif
+ endif
+ # --- Weight: drop gold when overweight ---
+ if sbt_WeightDropGold = 1 and weight > maxweight and timer sbt_UseItemTimer >= sbt_UseItemCD
+  if findtype "gold coin" backpack as sbt_GoldStack
+   lift sbt_GoldStack sbt_WeightDropGoldAmount
+   if findtype 8198 ground -1 -1 2 as sbt_Corpse
+    drop sbt_Corpse -1 -1 -1
+   else
+    droprelloc 0 0
+   endif
+   getlabel backpack sbt_Ping
+   if insysmsg "cannot drop anything"
+    drop backpack -1 -1 -1
+   endif
+   settimer sbt_UseItemTimer 0
+  else
+   overhead "- overweight -" 33
+  endif
+ endif
+ # --- Remember the weapon in hand ---
+ if sbt_ReEquipWeapon = 1 and not casting
+  if findlayer self righthand as sbt_RightHandWeapon
+   @setvar! sbt_CurrentRightHandWeapon sbt_RightHandWeapon
+  endif
+  if findlayer self lefthand as sbt_LeftHandWeapon
+   @setvar! sbt_CurrentLeftHandWeapon sbt_LeftHandWeapon
+  endif
+ endif
+ # --- Bard songs upkeep (played on your backpack) ---
+ if not targetexists and not queued and sbt_ThrowOpen = 0
+  if sbt_SongDiscord = 1 and not findbuff "song of discordance" and timer sbt_SongTimer >= sbt_SongRetryCD
+   while insysmsg "What instrument"
+   endwhile
+   useskill 'Discordance'
+   wft 500
+   if insysmsg "What instrument"
+    if findtype 3740|3742|3762|3763|10245|20006|20008|20010|20012|20014|20016 backpack as sbt_Instrument
+     target sbt_Instrument
+    else
+     overhead "- noinstrument -" 33
+    endif
+    wft 500
+   endif
+   target backpack
+   settimer sbt_SongTimer 0
+  endif
+  if sbt_SongPeace = 1 and not findbuff "song of peacemaking" and timer sbt_SongTimer >= sbt_SongRetryCD
+   while insysmsg "What instrument"
+   endwhile
+   useskill 'Peacemaking'
+   wft 500
+   if insysmsg "What instrument"
+    if findtype 3740|3742|3762|3763|10245|20006|20008|20010|20012|20014|20016 backpack as sbt_Instrument
+     target sbt_Instrument
+    else
+     overhead "- noinstrument -" 33
+    endif
+    wft 500
+   endif
+   target backpack
+   settimer sbt_SongTimer 0
+  endif
+  if sbt_SongProvo = 1 and not findbuff "song of provocation" and timer sbt_SongTimer >= sbt_SongRetryCD
+   while insysmsg "What instrument"
+   endwhile
+   useskill 'Provocation'
+   wft 500
+   if insysmsg "What instrument"
+    if findtype 3740|3742|3762|3763|10245|20006|20008|20010|20012|20014|20016 backpack as sbt_Instrument
+     target sbt_Instrument
+    else
+     overhead "- noinstrument -" 33
+    endif
+    wft 500
+   endif
+   target backpack
+   settimer sbt_SongTimer 0
+  endif
+ endif
+ endif
+ # --- Targeting (war mode) ---
+ @setvar! sbt_TargetValid 0
+ @setvar! sbt_Fight 0
+ if warmode
+  @setvar! sbt_Fight 1
+ endif
+ if sbt_Fight = 1 and not findbuff PVP
+  if insysmsg "Target a new 'Last Target'"
+   overhead "- aiming -" 89
+   while insysmsg "Target a new 'Last Target'"
+   endwhile
+   while targetexists
+    wait 50
+   endwhile
+  endif
+  @setvar! sbt_UserLT lasttarget
+  if sbt_UserLT != 0 and sbt_UserLT != sbt_BOT_LT and sbt_UserLT != sbt_BOT_TARGET and not dead sbt_UserLT and find sbt_UserLT ground -1 -1 sbt_TargetRange
+   if noto sbt_UserLT = "hostile" or noto sbt_UserLT = "criminal" or noto sbt_UserLT = "murderer" or noto sbt_UserLT = "enemy"
+    @setvar! sbt_BOT_TARGET sbt_UserLT
+    overhead "- picked -" 89 sbt_BOT_TARGET
+   endif
+  endif
+  if not find sbt_BOT_TARGET ground -1 -1 sbt_TargetRange or dead sbt_BOT_TARGET
+   while insysmsg "No one matching"
+   endwhile
+   hotkey "Target Closest Non-Friendly Monster"
+   getlabel backpack sbt_Ping
+   @setvar! sbt_BOT_LT lasttarget
+   if insysmsg "No one matching"
+    @setvar! sbt_BOT_TARGET 0
+   else
+    @setvar! sbt_BOT_TARGET lasttarget
+    if sbt_SkipBlocked = 1
+     if inlist sbt_IGNORE_CREATURES sbt_BOT_TARGET or inlist sbt_PROVO_SKIP sbt_BOT_TARGET
+      hotkey "Next Non-Friendly Monster Target"
+      @setvar! sbt_BOT_LT lasttarget
+      @setvar! sbt_BOT_TARGET lasttarget
+     endif
+    endif
+   endif
+  endif
+  if sbt_BOT_TARGET != 0 and not dead sbt_BOT_TARGET and find sbt_BOT_TARGET ground -1 -1 sbt_TargetRange
+   if inlist sbt_IGNORE_CREATURES sbt_BOT_TARGET
+    @setvar! sbt_BOT_TARGET 0
+   elseif noto sbt_BOT_TARGET = "friend" or noto sbt_BOT_TARGET = "innocent" or noto sbt_BOT_TARGET = "invulnerable"
+    @setvar! sbt_BOT_TARGET 0
+   elseif sbt_LabelOnce = 1 and sbt_BOT_TARGET = sbt_CheckedT
+    @setvar! sbt_TargetValid 1
+   else
+    getlabel sbt_BOT_TARGET sbt_TargetDesc
+    if "(summoned" in sbt_TargetDesc or "(bonded" in sbt_TargetDesc or "(tame" in sbt_TargetDesc
+     if sbt_Noise = 1
+      overhead "- pet -" 946 sbt_BOT_TARGET
+     endif
+     pushlist sbt_IGNORE_CREATURES sbt_BOT_TARGET
+     @setvar! sbt_BOT_TARGET 0
+    else
+     @setvar! sbt_TargetValid 1
+     @setvar! sbt_CheckedT sbt_BOT_TARGET
+    endif
+   endif
+  else
+   @setvar! sbt_BOT_TARGET 0
+  endif
+  if sbt_Debug = 1 and sbt_TargetValid = 1 and sbt_BOT_TARGET != sbt_NotoShown
+   @setvar! sbt_NotoShown sbt_BOT_TARGET
+   if noto sbt_BOT_TARGET = "murderer"
+    overhead "- murderer -" 946 sbt_BOT_TARGET
+   elseif noto sbt_BOT_TARGET = "hostile"
+    overhead "- hostile -" 946 sbt_BOT_TARGET
+   elseif noto sbt_BOT_TARGET = "criminal"
+    overhead "- criminal -" 946 sbt_BOT_TARGET
+   elseif noto sbt_BOT_TARGET = "enemy"
+    overhead "- enemy -" 946 sbt_BOT_TARGET
+   else
+    overhead "- other -" 946 sbt_BOT_TARGET
+   endif
+  endif
+ endif
+ # --- Attack (war mode) ---
+ if sbt_UseAttack = 1 and sbt_TargetValid = 1
+  if sbt_BOT_TARGET != sbt_AttackT or timer sbt_ReissueAttackTimer >= sbt_ReissueAttackCD
+   attack sbt_BOT_TARGET
+   @setvar! sbt_AttackT sbt_BOT_TARGET
+   settimer sbt_ReissueAttackTimer 0
+  endif
+ endif
+ # --- Explosion potion: throw at the target, cursor closed before anything else ---
+ if sbt_UseExplosion = 1 and sbt_TargetValid = 1 and sbt_ThrowOpen = 0 and timer sbt_ThrowTimer >= 11000 and timer sbt_ThrowLookTimer >= 1000 and timer sbt_UseItemTimer >= sbt_UseItemCD and diffhits < sbt_HealHpDiff and not paralyzed and not poisoned and not targetexists and not queued
+  if find sbt_BOT_TARGET ground -1 -1 sbt_ExplosionRange and not inlist sbt_PROVO_SKIP sbt_BOT_TARGET and findtype 3853 self as sbt_Potion
+   settimer sbt_ThrowLookTimer 0
+   getlabel sbt_Potion sbt_PotionDesc
+   if "next usable in" in sbt_PotionDesc
+   else
+    dclick sbt_Potion
+    settimer sbt_UseItemTimer 0
+    settimer sbt_ThrowTimer 0
+    @setvar! sbt_ThrowOpen 1
+    wft 500
+   endif
+  endif
+ endif
+ if sbt_ThrowOpen = 1
+  if targetexists
+   if sbt_BOT_TARGET != 0 and not dead sbt_BOT_TARGET and find sbt_BOT_TARGET ground -1 -1 12
+    target sbt_BOT_TARGET
+    if sbt_Noise = 1
+     overhead "- explosion -" 419 sbt_BOT_TARGET
+    endif
+   else
+    hotkey "Cancel Current Target"
+   endif
+   @setvar! sbt_ThrowOpen 0
+  elseif timer sbt_ThrowTimer >= 2500
+   @setvar! sbt_ThrowOpen 0
+  endif
+ endif
+ # --- Target marker ---
+ if sbt_ShowTargetMarker = 1 and sbt_Noise = 1 and timer sbt_TargetMarkerTimer >= sbt_TargetMarkerCD
+  if sbt_TargetValid = 1
+   overhead "- target -" 89 sbt_BOT_TARGET
+   settimer sbt_TargetMarkerTimer 0
+  elseif sbt_Fight = 1
+   overhead "- searching -" 946
+   settimer sbt_TargetMarkerTimer 0
+  endif
+ endif
+ # --- Bard Reset: needs a client cooldown bar named Bard Reset ---
+ if cooldown "Bard Reset"
+  settimer sbt_BardSkillTimer sbt_BardSkillCD
+  cooldown "Bard Reset" 0
+ endif
+ # --- Clear the provo skip list now and then ---
+ if timer sbt_ProvoSkipClearTimer >= sbt_ProvoSkipClearCD
+  removelist sbt_PROVO_SKIP
+  createlist sbt_PROVO_SKIP
+  settimer sbt_ProvoSkipClearTimer 0
+ endif
+ # --- Health: bandage, cure, Panacea, heal potion ---
+ if diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease"
+  if sbt_UseBandages = 1 and not bandaging and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
+   hotkey 'Bandage Self'
+   settimer sbt_BandageTimer 0
+  endif
+  if sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+   dclick sbt_Potion
+   settimer sbt_UseItemTimer 0
+  elseif sbt_UsePanacea = 1 and not poisoned and not queued and timer sbt_PanaceaTimer >= 30000 and timer sbt_UseItemTimer >= sbt_UseItemCD and not findbuff "panacea potion cooldown" and findtype 3847 self as sbt_Potion
+   if findbuff "bleed" or findbuff "disease"
+    dclick sbt_Potion
+    settimer sbt_UseItemTimer 0
+    settimer sbt_PanaceaTimer 0
+    overhead "- panacea -" 88
+   endif
+  endif
+  if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealLookTimer >= 1000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+   settimer sbt_HealLookTimer 0
+   getlabel sbt_Potion sbt_PotionDesc
+   if "next usable in" in sbt_PotionDesc
+   else
+    dclick sbt_Potion
+    settimer sbt_UseItemTimer 0
+   endif
+  endif
+ endif
+ # --- Barding ready check ---
+ @setvar! sbt_BardReady 0
+ if sbt_ThrowOpen = 0 and not targetexists and timer sbt_BardSkillTimer >= sbt_BardSkillCD and timer sbt_BardWaitTimer >= sbt_MustWaitRetryCD
+  @setvar! sbt_BardReady 1
+ endif
+ # --- Emergency area peace (first, also during a fight) ---
+ if sbt_UseEmergencyPeace = 1 and sbt_BardReady = 1 and diffhits >= sbt_EmergencyPeaceDiffHits
+  @setvar! sbt_BardReady 0
+  while insysmsg "What instrument" or insysmsg "You play successfully" or insysmsg "You fail to" or insysmsg "You must wait a few moments"
+  endwhile
+  overhead "- areapeace -" 53
+  useskill 'Peacemaking'
+  wft 500
+  if insysmsg "What instrument"
+   if findtype 3740|3742|3762|3763|10245|20006|20008|20010|20012|20014|20016 backpack as sbt_Instrument
+    target sbt_Instrument
+   else
+    overhead "- noinstrument -" 33
+   endif
+   wft 500
+  endif
+  if targetexists
+   hotkey "Target Self"
+   @setvar! sbt_Res 0
+   for 10
+    if insysmsg "You play successfully"
+     @setvar! sbt_Res 1
+     break
+    elseif insysmsg "You fail to"
+     @setvar! sbt_Res 2
+     break
+    elseif insysmsg "You must wait a few moments"
+     @setvar! sbt_Res 3
+     break
+    endif
+    wait 100
+   endfor
+   if sbt_Res = 1
+    overhead "- pacified -" 68
+    settimer sbt_BardSkillTimer 0
+   elseif sbt_Res = 3
+    settimer sbt_BardWaitTimer 0
+    if sbt_Debug = 1
+     overhead "- cooldown -" 946
+    endif
+   else
+    if sbt_Noise = 1
+     overhead "- failed -" 946
+    endif
+    settimer sbt_BardSkillTimer 0
+   endif
+  endif
+  if targetexists
+   hotkey "Cancel Current Target"
+  endif
+ endif
+ if sbt_TargetValid = 1 and sbt_BardReady = 1
+  # --- What was already done on this target ---
+  @setvar! sbt_SkipDiscord 0
+  @setvar! sbt_SkipPeace 0
+  @setvar! sbt_SkipProvo 0
+  if sbt_BOT_TARGET = sbt_DiscordedT
+   if timer sbt_DiscordedTimer < sbt_DiscordHoldCD
+    @setvar! sbt_SkipDiscord 1
+   endif
+  endif
+  if sbt_BOT_TARGET = sbt_PacifiedT
+   if timer sbt_PacifiedTimer < sbt_PeaceHoldCD
+    @setvar! sbt_SkipPeace 1
+   endif
+  endif
+  if sbt_BOT_TARGET = sbt_ProvokedT
+   if timer sbt_ProvokedTimer < sbt_ProvoHoldCD
+    @setvar! sbt_SkipPeace 1
+    @setvar! sbt_SkipProvo 1
+   endif
+  endif
+  # --- Whose turn: 0 discord, 1 peace, 2 provo ---
+  if sbt_BOT_TARGET != sbt_TurnTarget
+   @setvar! sbt_TurnTarget sbt_BOT_TARGET
+   @setvar! sbt_BardStep 0
+  endif
+  if sbt_BardStep = 0
+   if sbt_UseDiscord = 0 or sbt_SkipDiscord = 1
+    @setvar! sbt_BardStep 1
+   endif
+  endif
+  if sbt_BardStep = 1
+   if sbt_UsePeace = 0 or sbt_SkipPeace = 1
+    @setvar! sbt_BardStep 2
+   endif
+  endif
+  if sbt_BardStep = 2
+   if sbt_UseProvo = 0 or sbt_SkipProvo = 1 or timer sbt_ProvoRetryTimer < sbt_ProvoRetryCD
+    @setvar! sbt_BardStep 0
+   endif
+  endif
+  # --- Provocation ---
+  if sbt_UseProvo = 1 and sbt_SkipProvo = 0 and sbt_BardStep = 2 and sbt_BardReady = 1 and timer sbt_ProvoRetryTimer >= sbt_ProvoRetryCD
+   @setvar! sbt_BARD_TARGET1 sbt_BOT_TARGET
+   @setvar! sbt_BARD_TARGET2 0
+   @setvar! sbt_FirstTry 0
+   for 10
+    if sbt_UseEmergencyPeace = 1 and diffhits >= sbt_EmergencyPeaceDiffHits
+     @setvar! sbt_BardReady 0
+     break
+    endif
+    hotkey "Next Non-Friendly Monster Target"
+    if sbt_FastSearch = 0
+     getlabel backpack sbt_Ping
+    endif
+    @setvar! sbt_BOT_LT lasttarget
+    @setvar! sbt_Try lasttarget
+    if sbt_FastSearch = 1
+     if sbt_Try = sbt_FirstTry
+      break
+     elseif sbt_FirstTry = 0
+      @setvar! sbt_FirstTry sbt_Try
+     endif
+    endif
+    if sbt_Try != 0 and sbt_Try != sbt_BARD_TARGET1 and not dead sbt_Try and find sbt_Try ground -1 -1 sbt_ProvoRange
+     if inlist sbt_PROVO_SKIP sbt_Try or inlist sbt_IGNORE_CREATURES sbt_Try
+     elseif noto sbt_Try = "friend" or noto sbt_Try = "innocent" or noto sbt_Try = "invulnerable"
+     else
+      getlabel sbt_Try sbt_TryDesc
+      if "(summoned" in sbt_TryDesc or "(bonded" in sbt_TryDesc or "(tame" in sbt_TryDesc
+       pushlist sbt_IGNORE_CREATURES sbt_Try
+      elseif "provo" in sbt_TryDesc
+      else
+       @setvar! sbt_BARD_TARGET2 sbt_Try
+       break
+      endif
+     endif
+    endif
+   endfor
+   if sbt_BARD_TARGET2 = 0
+    settimer sbt_ProvoRetryTimer 0
+    @setvar! sbt_BardStep 0
+    if sbt_Debug = 1
+     overhead "- nopartner -" 946
+    endif
+   else
+    @setvar! sbt_BardReady 0
+    while insysmsg "What instrument" or insysmsg "You play successfully" or insysmsg "You fail to" or insysmsg "You must wait a few moments" or insysmsg "incite that" or insysmsg "The creatures" or insysmsg "Target cannot be seen" or insysmsg "too far away"
+    endwhile
+    if sbt_Noise = 1
+     overhead "- provoking -" 53 sbt_BARD_TARGET1
+     overhead "- provoking -" 53 sbt_BARD_TARGET2
+    endif
+    @setvar! sbt_BardStep 0
+    useskill 'Provocation'
+    wft 500
+    if insysmsg "What instrument"
+     if findtype 3740|3742|3762|3763|10245|20006|20008|20010|20012|20014|20016 backpack as sbt_Instrument
+      target sbt_Instrument
+     else
+      overhead "- noinstrument -" 33
+     endif
+     wft 500
+    endif
+    @setvar! sbt_Stage 0
+    if targetexists
+     target sbt_BARD_TARGET1
+     @setvar! sbt_Stage 1
+     wft 500
+     if targetexists
+      target sbt_BARD_TARGET2
+      @setvar! sbt_Stage 2
+     endif
+    endif
+    @setvar! sbt_Res 0
+    for 10
+     if insysmsg "You play successfully"
+      @setvar! sbt_Res 1
+      break
+     elseif insysmsg "You fail to"
+      @setvar! sbt_Res 2
+      break
+     elseif insysmsg "You must wait a few moments"
+      @setvar! sbt_Res 3
+      break
+     elseif insysmsg "Target cannot be seen" or insysmsg "too far away"
+      @setvar! sbt_Res 4
+      break
+     elseif insysmsg "incite that"
+      @setvar! sbt_Res 5
+      break
+     elseif insysmsg "The creatures"
+      @setvar! sbt_Res 6
+      break
+     endif
+     wait 100
+    endfor
+    if sbt_Res = 1
+     if sbt_Noise = 1
+      overhead "- provoked -" 68 sbt_BARD_TARGET1
+      overhead "- provoked -" 68 sbt_BARD_TARGET2
+     endif
+     @setvar! sbt_ProvokedT sbt_BARD_TARGET1
+     settimer sbt_ProvokedTimer 0
+     settimer sbt_BardSkillTimer 0
+    elseif sbt_Res = 2
+     if sbt_Noise = 1
+      overhead "- failed -" 946 sbt_BARD_TARGET1
+     endif
+     settimer sbt_BardSkillTimer 0
+    elseif sbt_Res = 3
+     settimer sbt_BardWaitTimer 0
+     if sbt_Debug = 1
+      overhead "- cooldown -" 946
+     endif
+    elseif sbt_Res = 4
+     if sbt_Stage = 2
+      pushlist sbt_PROVO_SKIP sbt_BARD_TARGET2
+      if sbt_Debug = 1
+       overhead "- unseen -" 946 sbt_BARD_TARGET2
+      endif
+     else
+      settimer sbt_ProvoRetryTimer 0
+     endif
+    elseif sbt_Res = 5
+     pushlist sbt_PROVO_SKIP sbt_BARD_TARGET2
+     if sbt_Debug = 1
+      overhead "- immune -" 946 sbt_BARD_TARGET2
+     endif
+    elseif sbt_Res = 6
+     pushlist sbt_PROVO_SKIP sbt_BARD_TARGET2
+     if sbt_Debug = 1
+      overhead "- toofar -" 946 sbt_BARD_TARGET2
+     endif
+    else
+     settimer sbt_ProvoRetryTimer 0
+    endif
+   endif
+   if targetexists
+    hotkey "Cancel Current Target"
+   endif
+  endif
+  # --- Health: bandage, cure, Panacea, heal potion ---
+  if diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease"
+   if sbt_UseBandages = 1 and not bandaging and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
+    hotkey 'Bandage Self'
+    settimer sbt_BandageTimer 0
+   endif
+   if sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+    dclick sbt_Potion
+    settimer sbt_UseItemTimer 0
+   elseif sbt_UsePanacea = 1 and not poisoned and not queued and timer sbt_PanaceaTimer >= 30000 and timer sbt_UseItemTimer >= sbt_UseItemCD and not findbuff "panacea potion cooldown" and findtype 3847 self as sbt_Potion
+    if findbuff "bleed" or findbuff "disease"
+     dclick sbt_Potion
+     settimer sbt_UseItemTimer 0
+     settimer sbt_PanaceaTimer 0
+     overhead "- panacea -" 88
+    endif
+   endif
+   if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealLookTimer >= 1000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+    settimer sbt_HealLookTimer 0
+    getlabel sbt_Potion sbt_PotionDesc
+    if "next usable in" in sbt_PotionDesc
+    else
+     dclick sbt_Potion
+     settimer sbt_UseItemTimer 0
+    endif
+   endif
+  endif
+  # --- Discordance ---
+  if sbt_UseDiscord = 1 and sbt_SkipDiscord = 0 and sbt_BardStep = 0 and sbt_BardReady = 1
+   @setvar! sbt_BardReady 0
+   while insysmsg "What instrument" or insysmsg "You play successfully" or insysmsg "You fail to" or insysmsg "You must wait a few moments" or insysmsg "Target cannot be seen" or insysmsg "too far away"
+   endwhile
+   if sbt_Noise = 1
+    overhead "- discording -" 53 sbt_BOT_TARGET
+   endif
+   useskill 'Discordance'
+   wft 500
+   if insysmsg "What instrument"
+    if findtype 3740|3742|3762|3763|10245|20006|20008|20010|20012|20014|20016 backpack as sbt_Instrument
+     target sbt_Instrument
+    else
+     overhead "- noinstrument -" 33
+    endif
+    wft 500
+   endif
+   if targetexists
+    target sbt_BOT_TARGET
+    @setvar! sbt_BardStep 1
+    @setvar! sbt_Res 0
+    for 10
+     if insysmsg "You play successfully"
+      @setvar! sbt_Res 1
+      break
+     elseif insysmsg "You fail to"
+      @setvar! sbt_Res 2
+      break
+     elseif insysmsg "You must wait a few moments"
+      @setvar! sbt_Res 3
+      break
+     elseif insysmsg "Target cannot be seen" or insysmsg "too far away"
+      @setvar! sbt_Res 4
+      break
+     endif
+     wait 100
+    endfor
+    if sbt_Res = 1
+     overhead "- discorded -" 68 sbt_BOT_TARGET
+     @setvar! sbt_DiscordedT sbt_BOT_TARGET
+     settimer sbt_DiscordedTimer 0
+     settimer sbt_BardSkillTimer 0
+    elseif sbt_Res = 3
+     @setvar! sbt_BardStep 0
+     settimer sbt_BardWaitTimer 0
+     if sbt_Debug = 1
+      overhead "- cooldown -" 946
+     endif
+    elseif sbt_Res = 4
+     if sbt_Debug = 1
+      overhead "- unseen -" 946 sbt_BOT_TARGET
+     endif
+     if sbt_SkipBlocked = 1
+      pushlist sbt_PROVO_SKIP sbt_BOT_TARGET
+      @setvar! sbt_BOT_TARGET 0
+      @setvar! sbt_SkipPeace 1
+     endif
+    else
+     if sbt_Noise = 1
+      overhead "- failed -" 946 sbt_BOT_TARGET
+     endif
+     settimer sbt_BardSkillTimer 0
+    endif
+   endif
+   if targetexists
+    hotkey "Cancel Current Target"
+   endif
+  endif
+  # --- Peacemaking ---
+  if sbt_UsePeace = 1 and sbt_SkipPeace = 0 and sbt_BardStep = 1 and sbt_BardReady = 1
+   @setvar! sbt_BardReady 0
+   while insysmsg "What instrument" or insysmsg "You play successfully" or insysmsg "You fail to" or insysmsg "You must wait a few moments" or insysmsg "Target cannot be seen" or insysmsg "too far away"
+   endwhile
+   if sbt_Noise = 1
+    overhead "- peacing -" 53 sbt_BOT_TARGET
+   endif
+   useskill 'Peacemaking'
+   wft 500
+   if insysmsg "What instrument"
+    if findtype 3740|3742|3762|3763|10245|20006|20008|20010|20012|20014|20016 backpack as sbt_Instrument
+     target sbt_Instrument
+    else
+     overhead "- noinstrument -" 33
+    endif
+    wft 500
+   endif
+   if targetexists
+    target sbt_BOT_TARGET
+    @setvar! sbt_BardStep 2
+    @setvar! sbt_Res 0
+    for 10
+     if insysmsg "You play successfully"
+      @setvar! sbt_Res 1
+      break
+     elseif insysmsg "You fail to"
+      @setvar! sbt_Res 2
+      break
+     elseif insysmsg "You must wait a few moments"
+      @setvar! sbt_Res 3
+      break
+     elseif insysmsg "Target cannot be seen" or insysmsg "too far away"
+      @setvar! sbt_Res 4
+      break
+     endif
+     wait 100
+    endfor
+    if sbt_Res = 1
+     overhead "- pacified -" 68 sbt_BOT_TARGET
+     @setvar! sbt_PacifiedT sbt_BOT_TARGET
+     settimer sbt_PacifiedTimer 0
+     settimer sbt_BardSkillTimer 0
+    elseif sbt_Res = 3
+     @setvar! sbt_BardStep 1
+     settimer sbt_BardWaitTimer 0
+     if sbt_Debug = 1
+      overhead "- cooldown -" 946
+     endif
+    elseif sbt_Res = 4
+     if sbt_Debug = 1
+      overhead "- unseen -" 946 sbt_BOT_TARGET
+     endif
+     if sbt_SkipBlocked = 1
+      pushlist sbt_PROVO_SKIP sbt_BOT_TARGET
+      @setvar! sbt_BOT_TARGET 0
+      @setvar! sbt_SkipPeace 1
+     endif
+    else
+     if sbt_Noise = 1
+      overhead "- failed -" 946 sbt_BOT_TARGET
+     endif
+     settimer sbt_BardSkillTimer 0
+    endif
+   endif
+   if targetexists
+    hotkey "Cancel Current Target"
+   endif
+  endif
+ endif
+ wait 50
+endwhile
+while dead
+ wait 1000
+endwhile
+replay
