@@ -1,5 +1,5 @@
 ##############################
-# BARD DEXXER with CHIVALRY and WEAPON POISON  v1.3
+# BARD DEXXER with CHIVALRY, for ARCHERY  v1.4
 # Barding, targeting and potions: Shagrath BardTamer Helper (v1.3.1, 2.7)
 # Chivalry: Lord Glacier's Dexxer Auto Pilot and Jaseowns' dexxer
 # Bandages: Jaseowns. Weapon poison: Balan and Jaseowns
@@ -11,7 +11,7 @@
 # WHAT IT DOES
 # Always on:
 #   bandages, potions, food, Holy Light and Noble Sacrifice when low,
-#   poison on the weapon,
+#   poison on a fencing weapon or sword (a bow takes none),
 #   red pouch, weight warning, bard songs, weapon back in hand,
 #   emergency area peace when your HP drops
 # Out of war mode only:
@@ -22,8 +22,7 @@
 #   provocation, discordance, peacemaking
 #
 # NEEDS
-#   Poison potions of one kind only. Poison works on fencing weapons and
-#   one-handed swords.
+#   Arrows or bolts. Poison potions of one kind only, if you fence.
 #   Book of Chivalry and an instrument in the backpack, clean bandages.
 #
 # INSTALL
@@ -61,8 +60,7 @@
 @setvar! sbt_UseAgilityPotion 1
 @setvar! sbt_UseMagicResistPotion 1
 
-# Warning every 30 seconds when heal, cure or poison potions or
-# bandages run out
+# Warning every 30 seconds when potions, bandages, arrows or bolts run out
 @setvar! sbt_NoPotionWarn 1
 
 # --- Weapon poison ---
@@ -79,7 +77,7 @@
 @setvar! sbt_HolyLightHpDiff 45
 @setvar! sbt_UseNobleSacrifice 1
 @setvar! sbt_NobleHpDiff 60
-# Next to a monster: Cleanse by Fire (60) when poisoned and
+# In a fight: Cleanse by Fire (60) when poisoned and
 # Close Wounds (70) on bleed or disease
 @setvar! sbt_UseCleanseByFire 1
 @setvar! sbt_UseCloseWounds 1
@@ -87,29 +85,30 @@
 @setvar! sbt_UseDivineFury 1
 @setvar! sbt_UseEnemyOfOne 1
 @setvar! sbt_UseConsecrateWeapon 0
-# How close the monster must be for these
-@setvar! sbt_BuffRange 2
+# How close the monster must be, for these and the weapon ability.
+# 8 fits every bow and crossbow
+@setvar! sbt_BuffRange 8
 
 # --- Weapon Codex (80 skill, 80 Tactics, codex in the backpack) ---
-# Fencing, swords and dual wield. Numbers, 0 = leave it alone:
-# Stances:      1 Aggressive, 2 Defensive, 3 Cleave, then
-#   Fencing     4 Blackguard, 5 Fang (for poisoned weapons)
-#   Swords      4 Warrior,    5 Flaying
-#   Dual wield  4 Square Off, 5 Shank
+# Set for archery, works for fencing too. 0 = leave it alone:
+# Stances    1       2          3           4           5
+#  Archery   Arcane  Fowling    Incendiary  Longshot    Maiming
+#  Fencing   Aggressive  Defensive  Cleave  Blackguard  Fang (poison)
 @setvar! sbt_StanceFight 1
+# The stance while your target is provoked (Incendiary also hits
+# another monster next to it)
+@setvar! sbt_StanceProvoked 3
 # The stance when you have lost this many hit points
 @setvar! sbt_StanceHurt 2
 @setvar! sbt_StanceHurtHp 40
-# Abilities:    1, 2, 3
-#   Fencing     Gambit, Swiftstrikes, Bane (needs poison)
-#   Swords      Spinslash, Rend, Chop
-#   Dual wield  Bladewhirl, Knightly, Knave
+# Abilities  1, 2, 3
+#  Archery   Skirmish (shoot while moving), Full Draw, Repeater
+#  Fencing   Gambit, Swiftstrikes, Bane (poison)
 @setvar! sbt_Ability 1
-# Finishers:    1, 2 (from rank 5 in a stance)
-#   Fencing     Assassinate, Flurry
-#   Swords      Bleed Out, Execute
-#   Dual wield  En Garde, Coup de Grace
-@setvar! sbt_Finisher 1
+# Finishers  1, 2 (from rank 5 in a stance)
+#  Archery   Ricochet (hits others too), Pincushion
+#  Fencing   Assassinate, Flurry
+@setvar! sbt_Finisher 2
 
 # --- Food buff (eats from a tray in the backpack) ---
 @setvar! sbt_UseFood 1
@@ -193,12 +192,12 @@
 ##############################
 # END OF SETTINGS
 ##############################
-@setvar! sbt_Version 1030
+@setvar! sbt_Version 1040
 if not varexist sbt_ShownVersion
 @setvar! sbt_ShownVersion 0
 endif
 if sbt_ShownVersion != sbt_Version
-overhead "Bard Dexxer v1.3" 89
+overhead "Bard Dexxer v1.4" 89
 @setvar! sbt_ShownVersion sbt_Version
 endif
 @setvar! sbt_AftD 2
@@ -276,6 +275,7 @@ endif
 if skill "Tactics" < 80
  @setvar! sbt_StanceFight 0
  @setvar! sbt_StanceHurt 0
+ @setvar! sbt_StanceProvoked 0
  @setvar! sbt_Ability 0
  @setvar! sbt_Finisher 0
 endif
@@ -582,7 +582,15 @@ endif
 if not findtype 3847 self
 overhead "- no cure potions -" 33
 endif
-if sbt_UseWeaponPoison = 1 and not findtype 3850 self
+if findtype "stubnose crossbow|tower guard crossbow|balestra|heavy crossbow|crossbow" hand
+if not findtype 7163 self
+overhead "- no bolts -" 33
+endif
+elseif findtype "long bow|bow|recurve bow|composite bow" hand
+if not findtype 3903 self
+overhead "- no arrows -" 33
+endif
+elseif sbt_UseWeaponPoison = 1 and not findtype 3850 self and not findtype "30990|31186|5117|31184|30993|3920|30994|30995|5042" hand
 overhead "- no poison potions -" 33
 endif
 if sbt_UseBandages = 1 and not findtype "clean bandage%s%" backpack
@@ -965,6 +973,8 @@ if sbt_StanceHurt != 0 and diffhits >= sbt_StanceHurtHp
 @setvar! sbt_Want sbt_StanceHurt
 elseif timer sbt_StaT < 10000 and sbt_Stance != 0
 @setvar! sbt_Want sbt_Stance
+elseif sbt_StanceProvoked != 0 and inlist sbt_ProL sbt_BOT_TARGET
+@setvar! sbt_Want sbt_StanceProvoked
 endif
 if sbt_Class != 0 and sbt_Want != 0 and sbt_Want != sbt_Stance and timer sbt_StaT >= 2500
 if sbt_Class = 1
@@ -981,27 +991,15 @@ yell '[FencingStance5'
 endif
 elseif sbt_Class = 2
 if sbt_Want = 1
-yell '[SwordsStance1'
+yell '[ArcheryStance1'
 elseif sbt_Want = 2
-yell '[SwordsStance2'
+yell '[ArcheryStance2'
 elseif sbt_Want = 3
-yell '[SwordsStance3'
+yell '[ArcheryStance3'
 elseif sbt_Want = 4
-yell '[SwordsStance4'
+yell '[ArcheryStance4'
 elseif sbt_Want = 5
-yell '[SwordsStance5'
-endif
-elseif sbt_Class = 3
-if sbt_Want = 1
-yell '[DualWieldingStance1'
-elseif sbt_Want = 2
-yell '[DualWieldingStance2'
-elseif sbt_Want = 3
-yell '[DualWieldingStance3'
-elseif sbt_Want = 4
-yell '[DualWieldingStance4'
-elseif sbt_Want = 5
-yell '[DualWieldingStance5'
+yell '[ArcheryStance5'
 endif
 endif
 @setvar! sbt_Stance sbt_Want
@@ -1013,25 +1011,22 @@ settimer sbt_CdxLk 0
 if skill "Fencing" >= 80 and findtype "5125|5121|5123|3938|30992|30989|30997|30998|31176|30996|31188|3719" hand and findtype "fencing codex" self as sbt_Cx
 @setvar! sbt_Codex sbt_Cx
 @setvar! sbt_Class 1
-elseif skill "Swordsmanship" >= 80 and findtype "30988|31190|3909|5115|3915|5182|5049|31128|3934|3937|5187|3913|3911|5119|5046|5185|3917" hand and findtype "sword codex" self as sbt_Cx
+elseif skill "Archery" >= 80 and findtype "30990|31186|5117|31184|30993|3920|30994|30995|5042" hand and findtype "archery codex" self as sbt_Cx
 @setvar! sbt_Codex sbt_Cx
 @setvar! sbt_Class 2
-elseif skill "Dual Wielding" >= 80 and findtype "67774|67776|67775|67773|67777|67778" hand and findtype "dual wield codex" self as sbt_Cx
-@setvar! sbt_Codex sbt_Cx
-@setvar! sbt_Class 3
 endif
 if sbt_Class != 0
 getlabel sbt_Codex sbt_CdxD
 @setvar! sbt_Seen 0
-if "Aggressive" in sbt_CdxD
+if "Aggressive" in sbt_CdxD or "Arcane" in sbt_CdxD
 @setvar! sbt_Seen 1
-elseif "Defensive" in sbt_CdxD
+elseif "Defensive" in sbt_CdxD or "Fowling" in sbt_CdxD
 @setvar! sbt_Seen 2
-elseif "Cleave" in sbt_CdxD
+elseif "Cleave" in sbt_CdxD or "Incendiary" in sbt_CdxD
 @setvar! sbt_Seen 3
-elseif "Blackguard" in sbt_CdxD or "Warrior" in sbt_CdxD or "Wild" in sbt_CdxD or "Square" in sbt_CdxD
+elseif "Blackguard" in sbt_CdxD or "Longshot" in sbt_CdxD
 @setvar! sbt_Seen 4
-elseif "Fang" in sbt_CdxD or "Flaying" in sbt_CdxD or "Sunder" in sbt_CdxD or "Shank" in sbt_CdxD
+elseif "Fang" in sbt_CdxD or "Maiming" in sbt_CdxD
 @setvar! sbt_Seen 5
 endif
 if sbt_Want = 0 or sbt_Seen = sbt_Want
@@ -1045,37 +1040,36 @@ endif
 if sbt_Want = sbt_StanceFight
 @setvar! sbt_StanceFight 0
 endif
+if sbt_Want = sbt_StanceProvoked
+@setvar! sbt_StanceProvoked 0
+endif
 else
 pushlist sbt_StaTry sbt_Want
 endif
 @setvar! sbt_Stance sbt_Seen
 if sbt_Finisher = 1
-if "Assassinate" in sbt_CdxD or "Bleed" in sbt_CdxD or "Pulverize" in sbt_CdxD or "Garde" in sbt_CdxD
+if "Assassinate" in sbt_CdxD or "Ricochet" in sbt_CdxD
 else
 @setvar! sbt_Finisher 0
 if sbt_Class = 1
 yell '[FencingFinisher1'
 elseif sbt_Class = 2
-yell '[SwordsFinisher1'
-elseif sbt_Class = 3
-yell '[DualWieldingFinisher1'
+yell '[ArcheryFinisher1'
 endif
 endif
 elseif sbt_Finisher = 2
-if "Flurry" in sbt_CdxD or "Execute" in sbt_CdxD or "Shatter" in sbt_CdxD or "Coup" in sbt_CdxD
+if "Flurry" in sbt_CdxD or "Pincushion" in sbt_CdxD
 else
 @setvar! sbt_Finisher 0
 if sbt_Class = 1
 yell '[FencingFinisher2'
 elseif sbt_Class = 2
-yell '[SwordsFinisher2'
-elseif sbt_Class = 3
-yell '[DualWieldingFinisher2'
+yell '[ArcheryFinisher2'
 endif
 endif
 endif
 endif
-elseif sbt_Class != 0 and sbt_Ability != 0 and diffhits < sbt_HealHpDiff and timer sbt_AblT >= sbt_AblCD and timer sbt_AblW >= 6000 and find sbt_BOT_TARGET ground -1 -1 2
+elseif sbt_Class != 0 and sbt_Ability != 0 and diffhits < sbt_HealHpDiff and timer sbt_AblT >= sbt_AblCD and timer sbt_AblW >= 6000 and find sbt_BOT_TARGET ground -1 -1 sbt_BuffRange
 while insysmsg "You cannot" or insysmsg "not yet unlocked that weapon"
 endwhile
 if sbt_Ability = 1

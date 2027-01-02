@@ -1,5 +1,5 @@
 #####################################################################
-# BARD DEXXER with ALCHEMY and WEAPON POISON, DISCORD FIRST  v1.3
+# BARD DEXXER with ALCHEMY and WEAPON POISON, DISCORD FIRST  v1.4
 # Barding, targeting and potions: Shagrath BardTamer Helper (v1.3.1, 2.7)
 # Alchemy: Lord Glacier's Dexxer Auto Pilot and Jaseowns
 # Bandages: Jaseowns. Weapon poison: Balan and Jaseowns
@@ -87,13 +87,13 @@
 @setvar! sbt_UsePanacea 1
 
 # --- Weapon Codex (80 skill, 80 Tactics, codex in the backpack) ---
-# The script sees which weapon you hold. Numbers, 0 = leave it alone:
+# Set for fencing with poison. The script sees which weapon you hold. Numbers, 0 = leave it alone:
 # Stances:      1 Aggressive, 2 Defensive, 3 Cleave, then
 #   Fencing     4 Blackguard, 5 Fang (for poisoned weapons)
 #   Swords      4 Warrior,    5 Flaying
 #   Macing      4 Wild Swing, 5 Sunder
 #   Dual wield  4 Square Off, 5 Shank
-@setvar! sbt_StanceFight 1
+@setvar! sbt_StanceFight 5
 # The stance when you have lost this many hit points
 @setvar! sbt_StanceHurt 2
 @setvar! sbt_StanceHurtHp 40
@@ -201,12 +201,12 @@
 #####################################################################
 # END OF SETTINGS
 #####################################################################
-@setvar! sbt_Version 1030
+@setvar! sbt_Version 1040
 if not varexist sbt_AlcDiscShownVersion
  @setvar! sbt_AlcDiscShownVersion 0
 endif
 if sbt_AlcDiscShownVersion != sbt_Version
- overhead "Alchemy Bard Dexxer, discord first v1.3" 89
+ overhead "Alchemy Bard Dexxer, discord first v1.4" 89
  @setvar! sbt_AlcDiscShownVersion sbt_Version
 endif
 @setvar! sbt_AftD 2
