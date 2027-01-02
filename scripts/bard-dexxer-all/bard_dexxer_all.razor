@@ -1,283 +1,466 @@
 #####################################################################
-# BARD DEXXER, ALL IN ONE  v1.1
-# This file has 2683 lines. If your copy has fewer, it was cut short.
 #
-# Chivalry, alchemy, weapon poison, barding and the Weapon Codex, for bows,
-# fencing, swords, macing and dual wield. No pets. The script reads your
-# skills and your weapon, and leaves out what you don't have.
+#   BARD DEXXER, ALL IN ONE   v1.2
+#   UO Outlands - Razor (ClassicUO)
 #
-# Barding, targeting and potions: Shagrath BardTamer Helper (v1.3.1, 2.7)
-# Chivalry, alchemy, codex: Lord Glacier's Dexxer Auto Pilot and Jaseowns
-# Bandages: Jaseowns. Weapon poison: Balan and Jaseowns
-# Shard: UO Outlands - Razor (ClassicUO)
+#   This file has 2883 lines. If yours has fewer, it was cut short.
 #
-# WHAT IT DOES
-# Always on:
-#   bandages, potions, food, Holy Light and Noble Sacrifice when low,
-#   a cure potion on bleed or disease (Panacea),
-#   poison on the weapon (bows and maces take none),
-#   red pouch, weight warning, bard songs, weapon back in hand,
-#   emergency area peace when your HP drops
-# Out of war mode only:
-#   valuables stash, moves loot of value into a red trapped pouch
-# In war mode only:
-#   attacks the closest monster, stances, weapon ability and finisher,
-#   Divine Fury, Enemy of One, Cleanse by Fire, Close Wounds,
-#   explosion potions, discordance, provocation, peacemaking
-#   You walk, the script does not. It always fights the closest monster.
+#####################################################################
 #
-# NEEDS (only what fits your skills)
-#   An instrument, clean bandages, heal, cure, refresh, strength, agility
-#   and magic resist potions.
-#   Chivalry: Book of Chivalry. Alchemy 80: purple (explosion) potions, which
-#   stick to the monster and do not hurt you or other players.
-#   Poisoning: poison potions of one kind only, because the first kind in the
-#   weapon's menu is the one that gets applied.
-#   Archery: arrows or bolts. Codex: the codex of your weapon.
+# WHAT THIS SCRIPT IS
+#   A fight helper for a bard who uses a weapon, with no pets. It handles
+#   barding, healing, potions, your weapon and your target. You walk.
+#   It reads your skills and the weapon you hold, and only uses what
+#   your character has. One script fits an archer with chivalry and a
+#   fencer with alchemy and poison.
 #
-# INSTALL
-#   Save in Scripts\PVM\Bard as bard_dexxer_all.razor
-#   Another folder or name: edit the pushlist sbt_Main line after the
-#   settings. Your sbt_ bard keys then restart this script.
+# QUICK START
+#   1. Save this file in Scripts\PVM\Bard as bard_dexxer_all.razor
+#   2. Fill your pack (see WHAT TO CARRY below).
+#   3. Look at section 1 of the settings for your weapon. The rest works
+#      as it is.
+#   4. Start the script about 10 seconds before a fight.
+#   5. War mode ON  = it fights.
+#      War mode OFF = it only heals and keeps you ready.
+#
+# WHAT IT DOES ALL THE TIME
+#   Heals        bandages, heal and cure potions, Holy Light, Noble
+#                Sacrifice, Panacea
+#   Emergency    area peace when you have lost a lot of hit points
+#   Keeps up     bard songs, food, poison on the weapon
+#   Saves you    opens a trapped pouch when paralyzed, puts a disarmed
+#                weapon back in your hand
+#   Warns you    low on potions, bandages or ammo, too heavy, pouch stolen
+#
+# WHAT IT ADDS IN WAR MODE
+#   Target       always attacks the monster closest to you
+#   Barding      discord, then provo, then peace (you can change the order)
+#   Codex        stance, weapon ability and finisher for your weapon
+#   Chivalry     Divine Fury, Enemy of One, Cleanse by Fire, Close Wounds
+#   Alchemy      throws explosion potions
+#   Potions      strength, agility, magic resist
+#
+# WHAT IT DOES OUT OF WAR MODE
+#   Stash        moves valuable loot into a red trapped pouch
+#
+# WHAT IT DOES NOT DO
+#   It does not walk, loot corpses or recall. It stops when you hide.
+#
+# WHAT TO CARRY (only what fits your skills)
+#   Everyone     an instrument, clean bandages, potions: heal, cure,
+#                refresh, strength, agility, magic resist
+#   Codex        the codex of your weapon
+#   Chivalry     Book of Chivalry
+#   Alchemy      purple (explosion) potions
+#   Poisoning    poison potions of ONE kind only
+#   Archery      arrows or bolts
+#   Handy        a tray of food, red trapped pouches
+#
+# SKILLS IT CHECKS FOR
+#   Weapon Codex       80 in the weapon skill and 80 Tactics
+#   Explosion potions  80 Alchemy (they do not hurt you or other players)
+#   Panacea            80 Alchemy, and unlocked in your Potion Codex
+#   Chivalry           each spell has its own number, see section 5
+#   Weapon poison      works on fencing weapons and one-handed swords,
+#                      not on bows or maces
+#
+# YOUR OWN BARD KEYS
+#   Your sbt_ keys still work and restart this script. If you save the
+#   file under another name or folder, change the line that starts with
+#   pushlist sbt_Main (search for it, it comes after the settings).
+#
+# CREDITS
+#   Barding, targeting, potions   Shagrath BardTamer Helper
+#   Chivalry, alchemy, codex      Lord Glacier's Dexxer Auto Pilot, Jaseowns
+#   Bandages                      Jaseowns
+#   Weapon poison                 Balan, Jaseowns
+#
 #####################################################################
 
+
 #####################################################################
-# SETTINGS - change only the values in this section
-# Switches: 1 = on, 0 = off.  Times are in milliseconds.
+#
+#   SETTINGS - change only the numbers in this part
+#
+#   Switches:  1 = on, 0 = off
+#   Times:     in milliseconds, 1000 = 1 second
+#   "HpDiff":  how many hit points you have LOST, not what you have left
+#
+#   SET THESE FOR YOUR CHARACTER
+#     Section 1    Weapon Codex
+#     Section 2    Barding
+#     Section 3    Healing and potions
+#     Section 4    Targeting and range
+#     Section 5    Chivalry
+#     Section 6    Alchemy
+#     Section 7    Weapon poison
+#
+#   CONVENIENCE
+#     Section 8    Food, pouch and weapon
+#     Section 9    Loot stash and weight
+#     Section 10   Messages
+#
+#   LEAVE ALONE UNLESS SOMETHING IS WRONG
+#     Section 11   Fine timing
+#
 #####################################################################
 
-# --- Weapon Codex (80 weapon skill, 80 Tactics, codex in the backpack) ---
-# The script sees which weapon you hold and uses the lines for it.
-# Everywhere here: 0 = leave it alone.
-#   Fight     the stance in a fight
-#   Hurt      the stance when you are hurt (see sbt_StanceHurtHp)
-#   Ability   used whenever it is ready
-#   Finisher  needs rank 5 in a stance
+
+#####################################################################
+#   SECTION 1 - WEAPON CODEX
+#   The script sees which weapon you hold and uses the block for it.
+#   You only need to set the block of a weapon you use.
+#
+#   _Fight     stance in a fight
+#   _Hurt      stance when you are hurt
+#   _Ability   weapon ability, used whenever it is ready
+#   _Finisher  finisher, needs rank 5 in a stance
+#   Put the number of your choice. 0 = leave it to me.
+#####################################################################
+
+# Use the codex at all
 @setvar! sbt_UseCodex 1
 
-# Bow or crossbow
-#   Stances:   1 Arcane (accuracy and damage), 2 Fowling (damage resistance),
-#              3 Incendiary (also hits a monster next to your target),
-#              4 Longshot (range), 5 Maiming (hinder)
-#   Abilities: 1 Skirmish (shoot while moving), 2 Full Draw (stand still),
-#              3 Repeater (three hits at once)
-#   Finishers: 1 Ricochet (also hits others nearby), 2 Pincushion
+# "Hurt" means you have lost at least this many hit points
+@setvar! sbt_StanceHurtHp 40
+
+# --- BOW or CROSSBOW ---
+#   Stances:    1 Arcane      accuracy and damage
+#               2 Fowling     damage resistance
+#               3 Incendiary  also hits a monster next to your target
+#               4 Longshot    range
+#               5 Maiming     hinder
+#   Abilities:  1 Skirmish    shoot while moving
+#               2 Full Draw   stand still
+#               3 Repeater    three hits at once
+#   Finishers:  1 Ricochet    also hits others nearby
+#               2 Pincushion  only your target
 @setvar! sbt_Bow_Fight 1
 @setvar! sbt_Bow_Hurt 2
-# The stance while your target is provoked
-@setvar! sbt_Bow_Provoked 3
 @setvar! sbt_Bow_Ability 1
 @setvar! sbt_Bow_Finisher 2
+# Stance while your target is provoked
+@setvar! sbt_Bow_Provoked 3
 
-# Fencing
-#   Stances:   1 Aggressive (attack speed), 2 Defensive (damage resistance),
-#              3 Cleave (also hits a monster nearby), 4 Blackguard (disease),
-#              5 Fang (damage with a poisoned weapon)
-#   Abilities: 1 Gambit (more damage, less accuracy), 2 Swiftstrikes (speed),
-#              3 Bane (speeds up poison on the monster)
-#   Finishers: 1 Assassinate, 2 Flurry (attack speed)
+# --- FENCING ---
+#   Stances:    1 Aggressive    attack speed
+#               2 Defensive     damage resistance
+#               3 Cleave        also hits a monster nearby
+#               4 Blackguard    disease
+#               5 Fang          damage with a poisoned weapon
+#   Abilities:  1 Gambit        more damage, less accuracy
+#               2 Swiftstrikes  speed
+#               3 Bane          speeds up poison on the monster
+#   Finishers:  1 Assassinate
+#               2 Flurry        attack speed
 @setvar! sbt_Fence_Fight 5
 @setvar! sbt_Fence_Hurt 2
 @setvar! sbt_Fence_Ability 1
 @setvar! sbt_Fence_Finisher 1
 
-# Swords
-#   Stances:   1 Aggressive, 2 Defensive, 3 Cleave, 4 Warrior, 5 Flaying (bleed)
-#   Abilities: 1 Spinslash, 2 Rend (needs a bleeding monster), 3 Chop
-#   Finishers: 1 Bleed Out, 2 Execute
+# --- SWORDS ---
+#   Stances:    1 Aggressive, 2 Defensive, 3 Cleave, 4 Warrior,
+#               5 Flaying     bleed
+#   Abilities:  1 Spinslash
+#               2 Rend        needs a bleeding monster
+#               3 Chop
+#   Finishers:  1 Bleed Out, 2 Execute
 @setvar! sbt_Sword_Fight 1
 @setvar! sbt_Sword_Hurt 2
 @setvar! sbt_Sword_Ability 1
 @setvar! sbt_Sword_Finisher 1
 
-# Macing
-#   Stances:   1 Aggressive, 2 Defensive, 3 Cleave, 4 Wild Swing, 5 Sunder
-#   Abilities: 1 Pummel, 2 Stun, 3 Smash (holds you in place for a moment)
-#   Finishers: 1 Pulverize, 2 Shatter
+# --- MACING ---
+#   Stances:    1 Aggressive, 2 Defensive, 3 Cleave, 4 Wild Swing, 5 Sunder
+#   Abilities:  1 Pummel
+#               2 Stun
+#               3 Smash       holds you in place for a moment
+#   Finishers:  1 Pulverize, 2 Shatter
 @setvar! sbt_Mace_Fight 1
 @setvar! sbt_Mace_Hurt 2
 @setvar! sbt_Mace_Ability 1
 @setvar! sbt_Mace_Finisher 1
 
-# Dual wield
-#   Stances:   1 Aggressive, 2 Defensive, 3 Cleave, 4 Square Off, 5 Shank
-#   Abilities: 1 Bladewhirl (hits others nearby), 2 Knightly, 3 Knave
-#   Finishers: 1 En Garde, 2 Coup de Grace
+# --- DUAL WIELD ---
+#   Stances:    1 Aggressive, 2 Defensive, 3 Cleave, 4 Square Off, 5 Shank
+#   Abilities:  1 Bladewhirl  hits others nearby
+#               2 Knightly
+#               3 Knave
+#   Finishers:  1 En Garde, 2 Coup de Grace
 @setvar! sbt_Dual_Fight 1
 @setvar! sbt_Dual_Hurt 2
 @setvar! sbt_Dual_Ability 1
 @setvar! sbt_Dual_Finisher 1
 
-# Hurt = you have lost at least this many hit points
-@setvar! sbt_StanceHurtHp 40
 
-# --- Range by weapon ---
-# How close the monster must be for fight spells, weapon abilities and
-# explosion potions. Crossbows and the great bow reach 8 tiles, bows 10
-@setvar! sbt_BowRange 8
-@setvar! sbt_MeleeRange 2
+#####################################################################
+#   SECTION 2 - BARDING
+#####################################################################
 
-# --- Healing and items ---
-# Bandage when at least this many hit points are missing, or when
-# poisoned, bleeding or diseased
+# --- Which skills to use on your target (war mode) ---
+@setvar! sbt_UseDiscord 1
+@setvar! sbt_UseProvo 1
+@setvar! sbt_UsePeace 1
+
+# --- The order on each target ---
+#   1 = discord, provo, peace
+#   2 = discord, peace, provo
+#   Provo needs a second monster close enough. A provoked monster gets
+#   no peace, because that would stop its fight.
+@setvar! sbt_BardOrder 1
+
+# --- Emergency area peace (always on, also out of war mode) ---
+@setvar! sbt_UseEmergencyPeace 1
+# Used when you have lost at least this many hit points
+@setvar! sbt_EmergencyPeaceDiffHits 60
+
+# --- Bard songs to keep up ---
+@setvar! sbt_SongDiscord 1
+@setvar! sbt_SongProvo 1
+@setvar! sbt_SongPeace 1
+
+# --- Provo range ---
+# Both monsters must be within this many tiles of you
+@setvar! sbt_ProvoRange 8
+
+
+#####################################################################
+#   SECTION 3 - HEALING AND POTIONS
+#   Holy Light and Noble Sacrifice are in section 5.
+#####################################################################
+
+# --- Bandages ---
 @setvar! sbt_UseBandages 1
+# Hit points lost. Poison, bleed and disease start a bandage too
 @setvar! sbt_BandageHpDiff 5
-@setvar! sbt_UseItemCD 750
 
-# --- Potions ---
-@setvar! sbt_UseCurePotion 1
-@setvar! sbt_CureHpDiff 1
+# --- Heal potion ---
 @setvar! sbt_UseHealPotion 1
+# Hit points lost
 @setvar! sbt_HealHpDiff 35
+
+# --- Cure potion ---
+@setvar! sbt_UseCurePotion 1
+# Hit points lost while you are poisoned
+@setvar! sbt_CureHpDiff 1
+
+# --- Refresh potion ---
 @setvar! sbt_UseRefreshPotion 1
+# Stamina lost
 @setvar! sbt_RefreshStamDiff 50
-# Strength, Agility and Magic Resist are used only in war mode
+
+# --- Buff potions (war mode only) ---
 @setvar! sbt_UseStrengthPotion 1
 @setvar! sbt_UseAgilityPotion 1
 @setvar! sbt_UseMagicResistPotion 1
 
-# Warning every 30 seconds when heal, cure, poison or explosion
-# potions, bandages, arrows or bolts run out
-@setvar! sbt_NoPotionWarn 1
 
-# --- Barding (war mode) ---
-@setvar! sbt_UseDiscord 1
-@setvar! sbt_UsePeace 1
-@setvar! sbt_UseProvo 1
-# Order on each target. A skill that fails gets its next try after the
-# others had their turn. Provo needs another monster close enough, and a
-# provoked target gets no peace, because that would stop its fight
-# 1 = discord, provo, peace
-# 2 = discord, peace, provo
-@setvar! sbt_BardOrder 1
-# Shared delay between two barding skills
-@setvar! sbt_BardSkillCD 5000
-# Retry delay after You must wait a few moments
-@setvar! sbt_MustWaitRetryCD 1000
-# Do not repeat the same skill on the same creature for this long
-@setvar! sbt_DiscordHoldCD 20000
-@setvar! sbt_PeaceHoldCD 15000
-@setvar! sbt_ProvoHoldCD 20000
+#####################################################################
+#   SECTION 4 - TARGETING AND RANGE (war mode)
+#####################################################################
 
-# --- Targeting (war mode) ---
-@setvar! sbt_TargetRange 10
-# 1 = always the monster closest to you, checked twice a second
-# 0 = stay on a target until it is gone, or you set another Last Target
+# --- Which monster ---
+#   1 = always the one closest to you
+#   0 = stay on a target until it is gone, or you set a new Last Target
 @setvar! sbt_TargetClosest 1
-@setvar! sbt_ClosestCD 500
-# Attack each new target at once, and again after this time
+
+# --- How far it looks for a target, in tiles ---
+# Bows reach 10. Set this to 8 for a crossbow or a great bow
+@setvar! sbt_TargetRange 10
+
+# --- How close a monster must be for spells, weapon abilities and
+#     explosion potions, in tiles ---
+# With a bow or crossbow in hand
+@setvar! sbt_BowRange 8
+# With any other weapon
+@setvar! sbt_MeleeRange 2
+
+# --- Attack the target by itself ---
 @setvar! sbt_UseAttack 1
-@setvar! sbt_ReissueAttackCD 3000
-@setvar! sbt_ShowTargetMarker 1
-@setvar! sbt_TargetMarkerCD 2000
 
-# When the closest monster is somebody's pet, or a bard skill could not
-# see it, take the next one
+# --- Skip pets and monsters that a bard skill could not see ---
 @setvar! sbt_SkipBlocked 1
-# Read the name of a target once instead of in every loop
-@setvar! sbt_LabelOnce 1
 
-# --- Chivalry ---
-# Each one is used only from the skill it needs (in brackets)
+
+#####################################################################
+#   SECTION 5 - CHIVALRY
+#   The number in brackets is the Chivalry skill a spell needs.
+#   Symbols for one heal are always kept back.
+#####################################################################
+
+# Use chivalry at all
 @setvar! sbt_UseChivalry 1
-# Heals: hit points lost. Holy Light (95) costs 5 holy symbols,
-# Noble Sacrifice (80) costs 4 and then blocks other heals for 5 seconds
+
+# --- Holy Light (95), a heal for 5 symbols ---
 @setvar! sbt_UseHolyLight 1
+# Hit points lost
 @setvar! sbt_HolyLightHpDiff 45
+
+# --- Noble Sacrifice (80), a heal for 4 symbols ---
+# It blocks your other heals for 5 seconds
 @setvar! sbt_UseNobleSacrifice 1
+# Hit points lost
 @setvar! sbt_NobleHpDiff 60
-# In a fight: Cleanse by Fire (60) when poisoned and
-# Close Wounds (70) on bleed or disease
+
+# --- In a fight ---
+# Cleanse by Fire (60), when you are poisoned
 @setvar! sbt_UseCleanseByFire 1
+# Close Wounds (70), on bleed or disease
 @setvar! sbt_UseCloseWounds 1
-# After those: Divine Fury (85), then Enemy of One (75).
-# The symbols for one heal are always kept
+# Divine Fury (85), always first of the three buffs
 @setvar! sbt_UseDivineFury 1
+# Enemy of One (75)
 @setvar! sbt_UseEnemyOfOne 1
+# Consecrate Weapon (65)
 @setvar! sbt_UseConsecrateWeapon 0
 
-# --- Alchemy (both need 80 Alchemy) ---
-# Throws an explosion potion at your target whenever one is ready, but
-# not while you need a heal potion (sbt_HealHpDiff above)
+
+#####################################################################
+#   SECTION 6 - ALCHEMY (both need 80 Alchemy)
+#####################################################################
+
+# --- Explosion potions (war mode) ---
+# Thrown at your target whenever one is ready, but not while you need a
+# heal potion
 @setvar! sbt_UseExplosion 1
-# Panacea: a cure potion on bleed or disease, once per 30 seconds.
+
+# --- Panacea ---
+# A cure potion on bleed or disease, once per 30 seconds.
 # Set to 0 if Panacea is not unlocked in your Potion Codex
 @setvar! sbt_UsePanacea 1
 
-# --- Weapon poison ---
-# Applies a poison potion when the weapon has no poison charges left
+
+#####################################################################
+#   SECTION 7 - WEAPON POISON (fencing and one-handed swords)
+#####################################################################
+
+# Puts new poison on the weapon when its charges are gone
 @setvar! sbt_UseWeaponPoison 1
-# How often the weapon is looked at for poison charges
-@setvar! sbt_PoisonCheckCD 10000
 
-# --- Emergency area peace (always on) ---
-@setvar! sbt_UseEmergencyPeace 1
-# Triggers when you have lost at least this many hit points
-@setvar! sbt_EmergencyPeaceDiffHits 60
 
-# --- Bard songs upkeep ---
-@setvar! sbt_SongDiscord 1
-@setvar! sbt_SongPeace 1
-@setvar! sbt_SongProvo 1
-@setvar! sbt_SongRetryCD 10000
+#####################################################################
+#   SECTION 8 - FOOD, POUCH AND WEAPON
+#####################################################################
 
-# --- Provocation partner search ---
-# Max distance from you of both creatures
-@setvar! sbt_ProvoRange 8
-# Wait this long before searching again when no partner is found
-@setvar! sbt_ProvoRetryCD 3000
-# Creatures out of sight or not provokable are skipped for this long
-@setvar! sbt_ProvoSkipClearCD 20000
-# Stop the search after one round through the creatures on screen
-@setvar! sbt_FastSearch 1
-# Number of search tries: edit the number in the line  for 10  below
-
-# --- Food buff (eats from a tray in the backpack) ---
+# Eat from a tray in your pack when the food buff is gone
 @setvar! sbt_UseFood 1
 
-# --- Red pouch ---
+# Open a red trapped pouch when you are paralyzed
 @setvar! sbt_UseRedPouch 1
+
+# Warn when a red pouch goes missing (thief)
 @setvar! sbt_PouchThiefAlert 1
 
-# --- Weapon ---
-# Re-equips a disarmed weapon or shield
+# Put a disarmed weapon or shield back in your hand
 @setvar! sbt_ReEquipWeapon 1
 
-# --- Valuables stash (out of war mode only) ---
-# Moves valuables from the backpack into the first red trapped pouch.
-# Items: aspect and chromatic cores, aspect and chromatic distillations,
-# treasure and harvest maps, arcane scrolls, skill scrolls of any color,
-# skill balls, mastercrafting diagrams, survival gear, mastery chain
-# links and link reforging tools.
-# Note: arcane scrolls share their type with plain blank scrolls.
-@setvar! sbt_StashValuables 1
-@setvar! sbt_StashCD 30000
 
-# --- Weight ---
+#####################################################################
+#   SECTION 9 - LOOT STASH AND WEIGHT
+#####################################################################
+
+# --- Stash (out of war mode only) ---
+# Moves valuables from your pack into the first red trapped pouch:
+# aspect and chromatic cores and distillations, treasure and harvest
+# maps, arcane scrolls, skill scrolls, skill balls, mastercrafting
+# diagrams, survival gear, mastery chain links and reforging tools.
+# Plain blank scrolls go along, they look the same as arcane scrolls.
+@setvar! sbt_StashValuables 1
+
+# --- Weight warning ---
 @setvar! sbt_WeightWarn 1
+# Warn when you can carry only this much more
 @setvar! sbt_WeightWarnAtDiff 10
-@setvar! sbt_WeightWarnCD 5000
-# Drops gold on a corpse or on the ground when overweight
+
+# --- Drop gold when you are too heavy ---
+# On a corpse next to you, or on the ground
 @setvar! sbt_WeightDropGold 1
+# How many coins at a time
 @setvar! sbt_WeightDropGoldAmount 200
 
-# --- Script ---
-@setvar! sbt_StopWhenHidden 1
-# 1 = all messages, 0 = only critical messages
-@setvar! sbt_Noise 1
-@setvar! sbt_Debug 0
 
 #####################################################################
-# END OF SETTINGS
+#   SECTION 10 - MESSAGES
 #####################################################################
-@setvar! sbt_Version 1010
+
+# 1 = all messages over your head, 0 = only the important ones
+@setvar! sbt_Noise 1
+
+# Show "- target -" over the monster you fight
+@setvar! sbt_ShowTargetMarker 1
+
+# Warn when potions, bandages, arrows or bolts run out
+@setvar! sbt_NoPotionWarn 1
+
+# Stop the script when you hide
+@setvar! sbt_StopWhenHidden 1
+
+# Extra messages for finding a fault
+@setvar! sbt_Debug 0
+
+
+#####################################################################
+#   SECTION 11 - FINE TIMING
+#   These work as they are. Times in milliseconds.
+#####################################################################
+
+# --- Items ---
+# Shortest time between two items
+@setvar! sbt_UseItemCD 750
+# How often the weapon is checked for poison charges
+@setvar! sbt_PoisonCheckCD 10000
+# How often the stash runs
+@setvar! sbt_StashCD 30000
+# Shortest time between two weight warnings
+@setvar! sbt_WeightWarnCD 5000
+
+# --- Targeting ---
+# Shortest time between two looks for a closer monster
+@setvar! sbt_ClosestCD 500
+# Attack the same target again after this time
+@setvar! sbt_ReissueAttackCD 3000
+# Time between two target markers
+@setvar! sbt_TargetMarkerCD 2000
+# Read the name of a target once, not in every loop
+@setvar! sbt_LabelOnce 1
+
+# --- Barding ---
+# Time between two bard skills
+@setvar! sbt_BardSkillCD 5000
+# Wait after "You must wait a few moments"
+@setvar! sbt_MustWaitRetryCD 1000
+# Not the same skill on the same monster again for this long
+@setvar! sbt_DiscordHoldCD 20000
+@setvar! sbt_PeaceHoldCD 15000
+@setvar! sbt_ProvoHoldCD 20000
+# Time between two tries to put a song back up
+@setvar! sbt_SongRetryCD 10000
+
+# --- Looking for a second monster to provoke ---
+# Time between two searches when none was found
+@setvar! sbt_ProvoRetryCD 3000
+# Skip monsters that are out of sight or cannot be provoked this long
+@setvar! sbt_ProvoSkipClearCD 20000
+# Stop after one round through the monsters on screen
+@setvar! sbt_FastSearch 1
+
+
+#####################################################################
+#
+#   END OF SETTINGS - nothing below here needs changing
+#
+#####################################################################
+
+# --- Version shown at the start ---
+@setvar! sbt_Version 1020
 if not varexist sbt_AllShownVersion
     @setvar! sbt_AllShownVersion 0
 endif
 if sbt_AllShownVersion != sbt_Version
-    overhead "Bard Dexxer, all in one v1.1" 89
+    overhead "Bard Dexxer, all in one v1.2" 89
     @setvar! sbt_AllShownVersion sbt_Version
 endif
+# --- Barding order ---
 @setvar! sbt_AftD 2
 @setvar! sbt_AftP 1
 @setvar! sbt_AftC 0
@@ -286,6 +469,7 @@ if sbt_BardOrder = 2
     @setvar! sbt_AftP 0
     @setvar! sbt_AftC 2
 endif
+# --- Skills you don't have are switched off ---
 if skill "Provocation" < 1
     @setvar! sbt_UseProvo 0
     @setvar! sbt_SongProvo 0
@@ -344,6 +528,7 @@ endif
 if skill "Alchemy" >= 1
     @setvar! sbt_HealLookCD 1000
 endif
+# --- Bandage time by dexterity ---
 @setvar! sbt_BandageCD 15000
 if dex >= 100
     @setvar! sbt_BandageCD 6500
@@ -385,7 +570,7 @@ settimer sbt_StaT 60000
 settimer sbt_AblW 60000
 removelist sbt_Main
 createlist sbt_Main
-# If you saved the helper in another folder, edit the path on the next line
+# --- For your bard keys: edit the next line if you use another folder or name ---
 pushlist sbt_Main "Play Script: PVM\Bard\bard_dexxer_all"
 @clearignore
 clearsysmsg
@@ -556,11 +741,13 @@ settimer sbt_PacLT 0
 settimer sbt_ProLT 0
 # --- Main loop ---
 while not dead
+    # --- Stop when hidden ---
     if sbt_StopWhenHidden = 1 and hidden
         overhead "- hidden -" 33
         warmode off
         stop
     endif
+    # --- Healing: bandage, cure, Panacea, chivalry, heal potion ---
     if diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease"
         if sbt_UseBandages = 1 and not bandaging and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
             hotkey 'Bandage Self'
@@ -652,6 +839,7 @@ while not dead
             endif
         endif
     endif
+    # --- Red pouch and disarmed weapon ---
     if sbt_UseRedPouch = 1 and paralyzed and findtype "pouch" backpack 38 as sbt_RedPouch
         dclick sbt_RedPouch
         getlabel backpack sbt_Ping
@@ -665,6 +853,7 @@ while not dead
         dclick sbt_CurrentLeftHandWeapon
         settimer sbt_UseItemTimer 0
     endif
+    # --- Refresh, buff potions and food ---
     if timer sbt_BuffT >= 1500 and timer sbt_UseItemTimer >= sbt_UseItemCD and not queued
         settimer sbt_BuffT 0
         if sbt_UseRefreshPotion = 1 and diffstam >= sbt_RefreshStamDiff and findtype 3851 self as sbt_Potion
@@ -684,6 +873,7 @@ while not dead
             settimer sbt_UseItemTimer 0
         endif
     endif
+    # --- Weapon poison ---
     if timer sbt_PoiT >= sbt_PoisonCheckCD or list sbt_PoiTry > 0 and sbt_UseWeaponPoison = 1 and timer sbt_PoiTryT >= 4200 and diffhits < sbt_HealHpDiff and not poisoned and not paralyzed and not targetexists and timer sbt_UseItemTimer >= sbt_UseItemCD
         settimer sbt_PoiT 0
         settimer sbt_PoiTryT 0
@@ -805,6 +995,7 @@ while not dead
             endif
         endif
     endif
+    # --- Chores: warnings, stash, weight, bard songs ---
     if sbt_TargetValid = 0 and timer sbt_ChorT >= 2000 or timer sbt_ChorT >= 12000
         settimer sbt_ChorT 0
         if sbt_PouchThiefAlert = 1 and counttype 3705 backpack 38 as sbt_RedPouchCount
@@ -840,6 +1031,7 @@ while not dead
                 overhead "- no bandages -" 33
             endif
         endif
+        # --- Stash ---
         if sbt_StashValuables = 1 and timer sbt_StashTimer >= sbt_StashCD
             settimer sbt_StashTimer 0
             if warmode or paralyzed
@@ -885,6 +1077,7 @@ while not dead
                 overhead "[dbg] stash nothing" 946
             endif
         endif
+        # --- Weight ---
         if sbt_WeightWarn = 1 and timer sbt_WeightWarnTimer >= sbt_WeightWarnCD
             if diffweight <= sbt_WeightWarnAtDiff or weight >= maxweight
                 overhead "- weight -" 33
@@ -916,6 +1109,7 @@ while not dead
                 @setvar! sbt_CurrentLeftHandWeapon sbt_LeftHandWeapon
             endif
         endif
+        # --- Bard songs ---
         if not targetexists and not queued and sbt_ThrOp = 0
             if sbt_SongDiscord = 1 and not findbuff "song of discordance" and timer sbt_SongTimer >= sbt_SongRetryCD
                 while insysmsg "What instrument"
@@ -1018,6 +1212,7 @@ while not dead
             settimer sbt_UseItemTimer 0
         endif
     endif
+    # --- Pick a target ---
     @setvar! sbt_TargetValid 0
     if warmode and not findbuff PVP
         if insysmsg "Target a new 'Last Target'"
@@ -1795,6 +1990,7 @@ while not dead
     if sbt_ThrOp = 0 and not targetexists and timer sbt_BardSkillTimer >= sbt_BardSkillCD and timer sbt_BardWaitTimer >= sbt_MustWaitRetryCD
         @setvar! sbt_BardReady 1
     endif
+    # --- Emergency area peace ---
     if sbt_UseEmergencyPeace = 1 and sbt_BardReady = 1 and diffhits >= sbt_EmergencyPeaceDiffHits
         @setvar! sbt_BardReady 0
         while insysmsg "What instrument" or insysmsg "You play successfully" or insysmsg "You fail to" or insysmsg "You must wait a few moments"
@@ -1896,6 +2092,7 @@ while not dead
             hotkey "Cancel Current Target"
         endif
     endif
+    # --- Barding on the target: whose turn ---
     if sbt_TargetValid = 1 and sbt_BardReady = 1
         @setvar! sbt_SkipDiscord 0
         @setvar! sbt_SkipPeace 0
@@ -1927,6 +2124,7 @@ while not dead
         if sbt_Step = 1 and sbt_BardOrder != 2 and sbt_SkipPeace = 1
             @setvar! sbt_Step sbt_AftC
         endif
+        # --- Provocation ---
         if sbt_UseProvo = 1 and sbt_SkipProvo = 0 and sbt_Step = 2 and sbt_BardReady = 1 and timer sbt_ProvoRetryTimer >= sbt_ProvoRetryCD
             @setvar! sbt_BARD_TARGET1 sbt_BOT_TARGET
             @setvar! sbt_BARD_TARGET2 0
@@ -2256,6 +2454,7 @@ while not dead
                 endif
             endif
         endif
+        # --- Discordance ---
         if sbt_UseDiscord = 1 and sbt_SkipDiscord = 0 and sbt_Step = 0 and sbt_BardReady = 1
             @setvar! sbt_BardReady 0
             while insysmsg "What instrument" or insysmsg "You play successfully" or insysmsg "You fail to" or insysmsg "You must wait a few moments" or insysmsg "Target cannot be seen" or insysmsg "too far away"
@@ -2465,6 +2664,7 @@ while not dead
                 endif
             endif
         endif
+        # --- Peacemaking ---
         if sbt_UsePeace = 1 and sbt_SkipPeace = 0 and sbt_Step = 1 and sbt_BardReady = 1
             @setvar! sbt_BardReady 0
             while insysmsg "What instrument" or insysmsg "You play successfully" or insysmsg "You fail to" or insysmsg "You must wait a few moments" or insysmsg "Target cannot be seen" or insysmsg "too far away"
