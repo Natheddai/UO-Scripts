@@ -125,6 +125,11 @@ Each lesson says where it comes from:
   work behind one outer `if` with a timer, and repeat the health part before and between the slow bard skills. In the bard dexxer
   that brought the wait for the next health check to a median 0.6 s. [src + engine test, not game]
 
+- "If with no matching endif (Line: 1)" means the scan for the `endif` ran off the end of the script, so look at the end and
+  not at line 1. Most often the copy in Razor is cut short. Cutting the bard dexxer 1.0 at about 50,000 characters gives
+  exactly this message, and only once a fight starts. [src + engine test]
+- Keep scripts that Sir pastes under about 48 KB, and a test for it is `wc -c`. The 48.7 KB tamer script loads, the 58.7 KB
+  bard dexxer 1.0 failed in Sir's game with that message. Where it gets cut is not known. [game + guess]
 - Never block on the server in a script that keeps someone alive. Use an open skill or order as a state
   ("waiting for the cursor", "waiting for the answer") and look at it once per pass, with health first.
   Version 2.0 of the tribard tamer waited up to several seconds per bard skill, and Sir died with it. [game + src]
@@ -258,7 +263,7 @@ Each lesson says where it comes from:
 | recycle-while-farming | Sir's Jaseowns script with Sir's keep levels, in use. 12 Dec: loose items only, weapons in hand never broken down, dual wield and throwing weapons from Jase's 6/01/2026 version, arcane scrolls no longer dropped |
 | dexxer 1.4.13 | 1.4.12 worked in game (better survival, stays on target, a bit snappier). 1.4.13 uses Knightly instead of Knave (Sir's choice, 11 Dec), not tested yet |
 | tribard/shagrath_bardtamer_helper 2.7 | Made from the original 1.3.1, which Sir says "worked pretty darn well". 2.0 to 2.2 were rewrites: each did better in simulation and Sir died with them in game, so they are dropped. Added to 1.3.1, each with a switch: roro's own patrol code (12 tiles, works in play says Sir), sent for every new target, then All Guard Me after 3 s, next target when the closest is a pet or out of sight, shorter provo partner search, target name read once, no-potion warning. Sir on 2.3 (31 Dec): "Feels better though", but the patrol was wrong and guard never came. 2.4 fixed those two, and Sir played it: "Starting to feel good now" [game]. It is for the Time Dungeon, so it has to be quick, and Sir wants guard 3 to 4 s after the patrol. 2.5 and 2.6 change only that. In the script engine guard came after a median 4.7 s in 2.4, 4.1 s in 2.5 and 3.7 s in 2.6, with bard skills as often as before. 2.7 adds the Agility potion, which 1.3.1 never drank. 2.6 and 2.7 not run in game. Change it only in small steps |
-| bard-dexxer/bard_dexxer 1.0 | New 2 Jan 2027 for Sir's bard, dexxer, poisoner (no taming). Barding and targeting from tribard 2.7 with the pet parts out, chivalry from Glacier and Jaseowns, poison from Balan and Jaseowns (all given by Sir). Skills are read by the script. Runs without errors in the 2022 script engine, not run in game. Guesses: when to use Noble Sacrifice (60 lost), and that poisoning doesn't hold up the bard skills |
+| bard-dexxer/bard_dexxer 1.1 | 1.1 (46 KB) is 1.0 with fewer comments and no indentation, because 1.0 arrived cut short in Sir's game. Not yet known whether 1.1 loads. 1.0: new 2 Jan 2027 for Sir's bard, dexxer, poisoner (no taming). Barding and targeting from tribard 2.7 with the pet parts out, chivalry from Glacier and Jaseowns, poison from Balan and Jaseowns (all given by Sir). Skills are read by the script. Runs without errors in the 2022 script engine, not run in game. Guesses: when to use Noble Sacrifice (60 lost), and that poisoning doesn't hold up the bard skills |
 | travel-next-spot | Not tested: farm runes farm1 to farm3 not set up yet. 12 Dec: recalls again if interrupted |
 | red-escape-block, quick-escape-gate | Not tested. 12 Dec: red escape recalls to HOA GH and again if interrupted. Its detection matches Glacier 4.0.2 exactly |
 
