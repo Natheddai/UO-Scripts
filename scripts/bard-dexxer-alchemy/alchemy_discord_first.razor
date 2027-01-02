@@ -1,5 +1,5 @@
 #####################################################################
-# BARD DEXXER with ALCHEMY and WEAPON POISON, DISCORD FIRST  v1.0
+# BARD DEXXER with ALCHEMY and WEAPON POISON, DISCORD FIRST  v1.1
 # Barding, targeting and potions: Shagrath BardTamer Helper (v1.3.1, 2.7)
 # Alchemy: Lord Glacier's Dexxer Auto Pilot and Jaseowns
 # Bandages: Jaseowns. Weapon poison: Balan and Jaseowns
@@ -140,9 +140,12 @@
 @setvar! sbt_UseDiscord 1
 @setvar! sbt_UsePeace 1
 @setvar! sbt_UseProvo 1
-# Order on each target: discord, then peace, then provo when another
-# monster is close enough. A skill that fails gets its next try after the
-# others had their turn
+# Order on each target. A skill that fails gets its next try after the
+# others had their turn. Provo needs another monster close enough, and a
+# provoked target gets no peace, because that would stop its fight
+# 1 = discord, provo, peace
+# 2 = discord, peace, provo
+@setvar! sbt_BardOrder 1
 # Shared delay between two barding skills
 @setvar! sbt_BardSkillCD 5000
 # Retry delay after You must wait a few moments
@@ -172,13 +175,22 @@
 # END OF SETTINGS
 #####################################################################
 # --- Version banner ---
-@setvar! sbt_Version 1000
+@setvar! sbt_Version 1010
 if not varexist sbt_AlcDiscShownVersion
  @setvar! sbt_AlcDiscShownVersion 0
 endif
 if sbt_AlcDiscShownVersion != sbt_Version
- overhead "Alchemy Bard Dexxer, discord first v1.0" 89
+ overhead "Alchemy Bard Dexxer, discord first v1.1" 89
  @setvar! sbt_AlcDiscShownVersion sbt_Version
+endif
+# --- Whose turn comes next: 0 discord, 1 peace, 2 provo ---
+@setvar! sbt_AfterDiscord 2
+@setvar! sbt_AfterProvo 1
+@setvar! sbt_AfterPeace 0
+if sbt_BardOrder = 2
+ @setvar! sbt_AfterDiscord 1
+ @setvar! sbt_AfterProvo 0
+ @setvar! sbt_AfterPeace 2
 endif
 # --- Skills you don't have are switched off ---
 if skill "Provocation" < 1
@@ -852,17 +864,22 @@ while not dead
   endif
   if sbt_BardStep = 0
    if sbt_UseDiscord = 0 or sbt_SkipDiscord = 1
-    @setvar! sbt_BardStep 1
+    @setvar! sbt_BardStep sbt_AfterDiscord
    endif
   endif
-  if sbt_BardStep = 1
+  if sbt_BardStep = 1 and sbt_BardOrder = 2
    if sbt_UsePeace = 0 or sbt_SkipPeace = 1
-    @setvar! sbt_BardStep 2
+    @setvar! sbt_BardStep sbt_AfterPeace
    endif
   endif
   if sbt_BardStep = 2
    if sbt_UseProvo = 0 or sbt_SkipProvo = 1 or timer sbt_ProvoRetryTimer < sbt_ProvoRetryCD
-    @setvar! sbt_BardStep 0
+    @setvar! sbt_BardStep sbt_AfterProvo
+   endif
+  endif
+  if sbt_BardStep = 1 and sbt_BardOrder != 2
+   if sbt_UsePeace = 0 or sbt_SkipPeace = 1
+    @setvar! sbt_BardStep sbt_AfterPeace
    endif
   endif
   # --- Provocation ---
@@ -905,7 +922,7 @@ while not dead
    endfor
    if sbt_BARD_TARGET2 = 0
     settimer sbt_ProvoRetryTimer 0
-    @setvar! sbt_BardStep 0
+    @setvar! sbt_BardStep sbt_AfterProvo
     if sbt_Debug = 1
      overhead "- nopartner -" 946
     endif
@@ -917,7 +934,7 @@ while not dead
      overhead "- provoking -" 53 sbt_BARD_TARGET1
      overhead "- provoking -" 53 sbt_BARD_TARGET2
     endif
-    @setvar! sbt_BardStep 0
+    @setvar! sbt_BardStep sbt_AfterProvo
     useskill 'Provocation'
     wft 500
     if insysmsg "What instrument"
@@ -975,12 +992,14 @@ while not dead
      endif
      settimer sbt_BardSkillTimer 0
     elseif sbt_Res = 3
+     @setvar! sbt_BardStep 2
      settimer sbt_BardWaitTimer 0
      if sbt_Debug = 1
       overhead "- cooldown -" 946
      endif
     elseif sbt_Res = 4
      if sbt_Stage = 2
+      @setvar! sbt_BardStep 2
       pushlist sbt_PROVO_SKIP sbt_BARD_TARGET2
       if sbt_Debug = 1
        overhead "- unseen -" 946 sbt_BARD_TARGET2
@@ -994,6 +1013,7 @@ while not dead
       overhead "- immune -" 946 sbt_BARD_TARGET2
      endif
     elseif sbt_Res = 6
+     @setvar! sbt_BardStep 2
      pushlist sbt_PROVO_SKIP sbt_BARD_TARGET2
      if sbt_Debug = 1
       overhead "- toofar -" 946 sbt_BARD_TARGET2
@@ -1053,7 +1073,7 @@ while not dead
    endif
    if targetexists
     target sbt_BOT_TARGET
-    @setvar! sbt_BardStep 1
+    @setvar! sbt_BardStep sbt_AfterDiscord
     @setvar! sbt_Res 0
     for 10
      if insysmsg "You play successfully"
@@ -1122,7 +1142,7 @@ while not dead
    endif
    if targetexists
     target sbt_BOT_TARGET
-    @setvar! sbt_BardStep 2
+    @setvar! sbt_BardStep sbt_AfterPeace
     @setvar! sbt_Res 0
     for 10
      if insysmsg "You play successfully"
