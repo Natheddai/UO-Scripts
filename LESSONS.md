@@ -121,6 +121,9 @@ Each lesson says where it comes from:
 - Lists, timers and `@setvar!` variables live until Razor closes. Set up state once, behind a
   `timerexists` check, if another script can restart this one. [src]
 - `bandaging`, `casting` and `cooldown` are newer than the 2022 source, but released scripts use them. [ref]
+- A long loop is the danger: every false `if` costs two ticks, so a flat script of 200 `if`s needs seconds per round. Put rare
+  work behind one outer `if` with a timer, and repeat the health part before and between the slow bard skills. In the bard dexxer
+  that brought the wait for the next health check to a median 0.6 s. [src + engine test, not game]
 
 - Never block on the server in a script that keeps someone alive. Use an open skill or order as a state
   ("waiting for the cursor", "waiting for the answer") and look at it once per pass, with health first.
@@ -212,6 +215,17 @@ Each lesson says where it comes from:
 - **Creature labels** show "provoked", "pacified" and "discord...", and "(bonded", "(tame" or
   "(summoned" on pets. [ref: Jaseowns, Artemis, Hayes, ProMess]
 
+- **Weapon poison:** the weapon's context menu, entry 0, applies the first kind of poison potion you carry, so carry one kind.
+  Works on fencing weapons and one-handed swords, lethal needs 95 Poisoning. Each hit has a 25% to 50% chance.
+  [ref: Balan, Jaseowns, Glacier + doc: [Poisoning](https://wiki.uooutlands.com/Poisoning)] Tries are 4.2 s apart, the answers are
+  "apply the poison" and "fail to apply", and a poisoned weapon's label says "poison charges". Two-handers sit in the
+  left hand. [ref]
+- **Chivalry skill needed:** Cleanse 60, Consecrate 65, Close Wounds 70, Enemy of One 75, Noble Sacrifice 80, Divine Fury 85,
+  Holy Light 95. Tactics must reach the same number. 30 s cooldown each, cast at once, nothing interrupts it. Not enough symbols
+  answers "You do not have enough holy". [doc: [Chivalry](https://wiki.uooutlands.com/Chivalry) + ref]
+- **Bard plus chivalry without pets** is a known template: the wiki's Peaceadin and Tri-Bard, Glacier's Tribard Dexxer.
+  The wiki says to fight one monster at a time and keep the peace. None of them has Poisoning. [doc + ref]
+
 ## 4. How Sir wants to work
 
 - Start small, never guess, and name the source.
@@ -244,6 +258,7 @@ Each lesson says where it comes from:
 | recycle-while-farming | Sir's Jaseowns script with Sir's keep levels, in use. 12 Dec: loose items only, weapons in hand never broken down, dual wield and throwing weapons from Jase's 6/01/2026 version, arcane scrolls no longer dropped |
 | dexxer 1.4.13 | 1.4.12 worked in game (better survival, stays on target, a bit snappier). 1.4.13 uses Knightly instead of Knave (Sir's choice, 11 Dec), not tested yet |
 | tribard/shagrath_bardtamer_helper 2.7 | Made from the original 1.3.1, which Sir says "worked pretty darn well". 2.0 to 2.2 were rewrites: each did better in simulation and Sir died with them in game, so they are dropped. Added to 1.3.1, each with a switch: roro's own patrol code (12 tiles, works in play says Sir), sent for every new target, then All Guard Me after 3 s, next target when the closest is a pet or out of sight, shorter provo partner search, target name read once, no-potion warning. Sir on 2.3 (31 Dec): "Feels better though", but the patrol was wrong and guard never came. 2.4 fixed those two, and Sir played it: "Starting to feel good now" [game]. It is for the Time Dungeon, so it has to be quick, and Sir wants guard 3 to 4 s after the patrol. 2.5 and 2.6 change only that. In the script engine guard came after a median 4.7 s in 2.4, 4.1 s in 2.5 and 3.7 s in 2.6, with bard skills as often as before. 2.7 adds the Agility potion, which 1.3.1 never drank. 2.6 and 2.7 not run in game. Change it only in small steps |
+| bard-dexxer/bard_dexxer 1.0 | New 2 Jan 2027 for Sir's bard, dexxer, poisoner (no taming). Barding and targeting from tribard 2.7 with the pet parts out, chivalry from Glacier and Jaseowns, poison from Balan and Jaseowns (all given by Sir). Skills are read by the script. Runs without errors in the 2022 script engine, not run in game. Guesses: when to use Noble Sacrifice (60 lost), and that poisoning doesn't hold up the bard skills |
 | travel-next-spot | Not tested: farm runes farm1 to farm3 not set up yet. 12 Dec: recalls again if interrupted |
 | red-escape-block, quick-escape-gate | Not tested. 12 Dec: red escape recalls to HOA GH and again if interrupted. Its detection matches Glacier 4.0.2 exactly |
 
