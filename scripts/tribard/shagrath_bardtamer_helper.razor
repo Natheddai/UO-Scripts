@@ -1,5 +1,5 @@
 #####################################################################
-# SHAGRATH BARDTAMER HELPER  v2.7
+# SHAGRATH BARDTAMER HELPER  v2.8
 # Author: Shagrath (v1.3.1), with a patrol section added in v2.3
 # Patrol section: roro's Bow Tamer Bot
 # Shard: UO Outlands - Razor (ClassicUO)
@@ -12,12 +12,13 @@
 # Always on:
 #   vet supplies, potions, food buff, red pouch, weight warning,
 #   bard songs upkeep, keeps the shepherd crook activated,
-#   emergency area peace when your HP drops
+#   emergency area peace when your HP drops,
+#   holds the vet supplies while you bandage or res somebody
 # Out of war mode only:
 #   valuables stash, moves loot of value into a red trapped pouch
 # In war mode only:
 #   auto target, pets patrol in and then guard, pets re-attack,
-#   provocation, discordance, peacemaking
+#   discordance, provocation, peacemaking, in that order
 #
 # SUITE (optional mouse keys, same folder):
 #   sbt_discord, sbt_peace, sbt_peace_area, sbt_provo, sbt_provo_auto
@@ -26,6 +27,11 @@
 #
 
 # CHANGES
+#   v2.8  Health checks: heal and cure potions are looked at many times
+#         per loop, also during the bard skills, not once.
+#         Bard order: discord, provo, peace. Setting sbt_BardOrder.
+#         Your own bandages: veterinary supplies cancel a bandage you have
+#         going, so they now wait while you bandage or res somebody.
 #   v2.7  Agility potion in war mode, as for Strength
 #   v2.6  The time to All Guard Me runs from the moment the pets are sent,
 #         so it comes about half a second sooner.
@@ -74,6 +80,10 @@
 # --- Healing and items ---
 @setvar! sbt_UseVetSupplies 1
 @setvar! sbt_VetSuppliesCD 4000
+# When you use a bandage yourself (res, heal a friend or a pet), the
+# supplies wait this long. A bandage on somebody else takes 5 to 7.5 s.
+# 0 = do not wait
+@setvar! sbt_ResHoldCD 8000
 @setvar! sbt_UseItemCD 750
 
 # --- Potions ---
@@ -158,10 +168,12 @@
 @setvar! sbt_UseDiscord 1
 @setvar! sbt_UsePeace 1
 @setvar! sbt_UseProvo 1
-# Provo and discord take turns on the same target.
-# 1 = provo first: discord then gets +25 barding skill on a provoked target
-# 0 = discord first: provo then gets +12.5 barding skill on a discorded target
-@setvar! sbt_ProvoFirst 1
+# The order on each target. One try each, then the next skill.
+#   1 = discord, provo, peace
+#   2 = discord, peace, provo
+# A skill that is still working on the target is skipped. Provo needs a
+# second monster. A provoked monster gets no peace.
+@setvar! sbt_BardOrder 1
 # Shared delay between two barding skills
 @setvar! sbt_BardSkillCD 5000
 # Retry delay after You must wait a few moments
@@ -192,12 +204,12 @@
 #####################################################################
 
 # --- Version banner ---
-@setvar! sbt_Version 270
+@setvar! sbt_Version 280
 if not varexist sbt_ShownVersion
     @setvar! sbt_ShownVersion 0
 endif
 if sbt_ShownVersion != sbt_Version
-    overhead "Shagrath BardTamer Helper v2.7" 89
+    overhead "Shagrath BardTamer Helper v2.8" 89
     @setvar! sbt_ShownVersion sbt_Version
 endif
 
@@ -210,6 +222,17 @@ pushlist sbt_Main "Play Script: PVM\Bard\shagrath_bardtamer_helper"
 # --- Clean start ---
 @clearignore
 clearsysmsg
+
+# --- Barding order: which skill comes after discord, provo and peace ---
+# 0 = discord, 1 = peace, 2 = provo
+@setvar! sbt_AftD 2
+@setvar! sbt_AftP 1
+@setvar! sbt_AftC 0
+if sbt_BardOrder = 2
+    @setvar! sbt_AftD 1
+    @setvar! sbt_AftP 0
+    @setvar! sbt_AftC 2
+endif
 
 # --- Timers (created once, kept when a bard key restarts the helper) ---
 if not timerexists sbt_UseItemTimer
@@ -260,6 +283,18 @@ endif
 if not timerexists sbt_NoPotionTimer
     settimer sbt_NoPotionTimer 60000
 endif
+if not timerexists sbt_DrankT
+    settimer sbt_DrankT 60000
+endif
+if not timerexists sbt_HealT
+    settimer sbt_HealT 60000
+endif
+if not timerexists sbt_ResT
+    settimer sbt_ResT 60000
+endif
+settimer sbt_CursorT 0
+@setvar! sbt_CurUp 0
+@setvar! sbt_Stuck 0
 settimer sbt_ProvoSkipClearTimer 0
 
 # --- State (kept when a bard key restarts the helper) ---
@@ -282,12 +317,12 @@ endif
 if not varexist sbt_NotoShown
     @setvar! sbt_NotoShown 0
 endif
-# Provo or discord turn on the current target
+# Whose turn on the current target: 0 = discord, 1 = peace, 2 = provo
 if not varexist sbt_TurnTarget
     @setvar! sbt_TurnTarget 0
 endif
-if not varexist sbt_DiscordTurn
-    @setvar! sbt_DiscordTurn 0
+if not varexist sbt_Step
+    @setvar! sbt_Step 0
 endif
 # Pets: 0 = call them, 1 = with you, 2 = on patrol, 3 = on guard in a fight
 if not varexist sbt_Pets
@@ -332,39 +367,62 @@ while not dead
         stop
     endif
 
-    # --- Veterinary supplies ---
-    if sbt_UseVetSupplies = 1 and not bandaging and findtype 25750 backpack 0 as sbt_VetSupply
-        if timer sbt_VetSuppliesTimer >= sbt_VetSuppliesCD or hp < maxhp
-            if timer sbt_UseItemTimer >= sbt_UseItemCD
-                while insysmsg "You begin using veterinary supplies" or insysmsg "You or your nearby followers do not require healing"
-                endwhile
-                dclick sbt_VetSupply
-                settimer sbt_UseItemTimer 0
-                getlabel backpack sbt_Ping
-                if insysmsg "You begin using veterinary supplies" or insysmsg "You or your nearby followers do not require healing"
-                    settimer sbt_VetSuppliesTimer 0
-                endif
-            endif
-        endif
-    endif
-
-    # --- Cure potion ---
-    if sbt_UseCurePotion = 1 and not queued and poisoned and diffhits >= sbt_CureHpDiff and findtype 3847 self as sbt_Potion
-        if timer sbt_UseItemTimer >= sbt_UseItemCD
+    # --- Health check ---
+    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+        dclick sbt_Potion
+        settimer sbt_UseItemTimer 0
+        settimer sbt_DrankT 0
+        settimer sbt_HealT 0
+    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+        dclick sbt_Potion
+        settimer sbt_UseItemTimer 0
+    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+        settimer sbt_HealT 0
+        getlabel sbt_Potion sbt_PotionDesc
+        if "next usable in" in sbt_PotionDesc
+            // on cooldown
+        else
             dclick sbt_Potion
+            settimer sbt_DrankT 0
             settimer sbt_UseItemTimer 0
         endif
     endif
 
-    # --- Heal potion (skipped while on cooldown) ---
-    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and findtype 3852 self as sbt_Potion
-        if timer sbt_UseItemTimer >= sbt_UseItemCD
-            getlabel sbt_Potion sbt_PotionDesc
-            if "next usable in" in sbt_PotionDesc
-                // on cooldown
-            else
-                dclick sbt_Potion
-                settimer sbt_UseItemTimer 0
+    # --- Your own bandage: hold the veterinary supplies ---
+    if targetexists
+        if sbt_CurUp = 0
+            @setvar! sbt_CurUp 1
+            settimer sbt_CursorT 0
+        endif
+        if timer sbt_CursorT < 8000
+            settimer sbt_ResT 0
+        else
+            @setvar! sbt_Stuck 1
+        endif
+    elseif sbt_CurUp = 1
+        @setvar! sbt_CurUp 0
+        @setvar! sbt_Stuck 0
+    elseif insysmsg "You begin applying the bandages"
+        settimer sbt_ResT 0
+    endif
+
+    # --- Veterinary supplies ---
+    if sbt_UseVetSupplies = 1 and not bandaging and timer sbt_ResT >= sbt_ResHoldCD and findtype 25750 backpack 0 as sbt_VetSupply
+        if timer sbt_VetSuppliesTimer >= sbt_VetSuppliesCD or hp < maxhp
+            if timer sbt_UseItemTimer >= sbt_UseItemCD
+                while insysmsg "You begin using veterinary supplies" or insysmsg "You or your nearby followers do not require healing"
+                endwhile
+                if targetexists and sbt_Stuck = 0
+                    # You are aiming: no supplies now
+                    settimer sbt_ResT 0
+                else
+                    dclick sbt_VetSupply
+                    settimer sbt_UseItemTimer 0
+                    getlabel backpack sbt_Ping
+                    if insysmsg "You begin using veterinary supplies" or insysmsg "You or your nearby followers do not require healing"
+                        settimer sbt_VetSuppliesTimer 0
+                    endif
+                endif
             endif
         endif
     endif
@@ -475,6 +533,26 @@ while not dead
                     break
                 endif
                 @setvar! sbt_StashMoved 1
+                # --- Health check ---
+                if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                    dclick sbt_Potion
+                    settimer sbt_UseItemTimer 0
+                    settimer sbt_DrankT 0
+                    settimer sbt_HealT 0
+                elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                    dclick sbt_Potion
+                    settimer sbt_UseItemTimer 0
+                elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                    settimer sbt_HealT 0
+                    getlabel sbt_Potion sbt_PotionDesc
+                    if "next usable in" in sbt_PotionDesc
+                        // on cooldown
+                    else
+                        dclick sbt_Potion
+                        settimer sbt_DrankT 0
+                        settimer sbt_UseItemTimer 0
+                    endif
+                endif
                 if warmode or paralyzed
                     break
                 endif
@@ -487,6 +565,27 @@ while not dead
             overhead "- nopouch -" 33
         elseif sbt_Debug = 1
             overhead "[dbg] stash nothing" 946
+        endif
+    endif
+
+    # --- Health check ---
+    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+        dclick sbt_Potion
+        settimer sbt_UseItemTimer 0
+        settimer sbt_DrankT 0
+        settimer sbt_HealT 0
+    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+        dclick sbt_Potion
+        settimer sbt_UseItemTimer 0
+    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+        settimer sbt_HealT 0
+        getlabel sbt_Potion sbt_PotionDesc
+        if "next usable in" in sbt_PotionDesc
+            // on cooldown
+        else
+            dclick sbt_Potion
+            settimer sbt_DrankT 0
+            settimer sbt_UseItemTimer 0
         endif
     endif
 
@@ -557,6 +656,39 @@ while not dead
         if sbt_SongDiscord = 1 and not findbuff "song of discordance" and timer sbt_SongTimer >= sbt_SongRetryCD
             while insysmsg "What instrument"
             endwhile
+            # --- You are aiming something: wait for you, 3 seconds at most ---
+            if targetexists and sbt_Stuck = 0
+                @setvar! sbt_CurUp 1
+                settimer sbt_ResT 0
+                settimer sbt_CursorT 0
+                while targetexists and timer sbt_CursorT < 3000
+                    wait 50
+                    # --- Health check ---
+                    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                        settimer sbt_DrankT 0
+                        settimer sbt_HealT 0
+                    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        settimer sbt_HealT 0
+                        getlabel sbt_Potion sbt_PotionDesc
+                        if "next usable in" in sbt_PotionDesc
+                            // on cooldown
+                        else
+                            dclick sbt_Potion
+                            settimer sbt_DrankT 0
+                            settimer sbt_UseItemTimer 0
+                        endif
+                    endif
+                endwhile
+                if targetexists
+                    @setvar! sbt_Stuck 1
+                endif
+            endif
+            @setvar! sbt_Res 0
             useskill 'Discordance'
             wft 500
             if insysmsg "What instrument"
@@ -574,6 +706,39 @@ while not dead
         if sbt_SongPeace = 1 and not findbuff "song of peacemaking" and timer sbt_SongTimer >= sbt_SongRetryCD
             while insysmsg "What instrument"
             endwhile
+            # --- You are aiming something: wait for you, 3 seconds at most ---
+            if targetexists and sbt_Stuck = 0
+                @setvar! sbt_CurUp 1
+                settimer sbt_ResT 0
+                settimer sbt_CursorT 0
+                while targetexists and timer sbt_CursorT < 3000
+                    wait 50
+                    # --- Health check ---
+                    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                        settimer sbt_DrankT 0
+                        settimer sbt_HealT 0
+                    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        settimer sbt_HealT 0
+                        getlabel sbt_Potion sbt_PotionDesc
+                        if "next usable in" in sbt_PotionDesc
+                            // on cooldown
+                        else
+                            dclick sbt_Potion
+                            settimer sbt_DrankT 0
+                            settimer sbt_UseItemTimer 0
+                        endif
+                    endif
+                endwhile
+                if targetexists
+                    @setvar! sbt_Stuck 1
+                endif
+            endif
+            @setvar! sbt_Res 0
             useskill 'Peacemaking'
             wft 500
             if insysmsg "What instrument"
@@ -591,6 +756,39 @@ while not dead
         if sbt_SongProvo = 1 and not findbuff "song of provocation" and timer sbt_SongTimer >= sbt_SongRetryCD
             while insysmsg "What instrument"
             endwhile
+            # --- You are aiming something: wait for you, 3 seconds at most ---
+            if targetexists and sbt_Stuck = 0
+                @setvar! sbt_CurUp 1
+                settimer sbt_ResT 0
+                settimer sbt_CursorT 0
+                while targetexists and timer sbt_CursorT < 3000
+                    wait 50
+                    # --- Health check ---
+                    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                        settimer sbt_DrankT 0
+                        settimer sbt_HealT 0
+                    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        settimer sbt_HealT 0
+                        getlabel sbt_Potion sbt_PotionDesc
+                        if "next usable in" in sbt_PotionDesc
+                            // on cooldown
+                        else
+                            dclick sbt_Potion
+                            settimer sbt_DrankT 0
+                            settimer sbt_UseItemTimer 0
+                        endif
+                    endif
+                endwhile
+                if targetexists
+                    @setvar! sbt_Stuck 1
+                endif
+            endif
+            @setvar! sbt_Res 0
             useskill 'Provocation'
             wft 500
             if insysmsg "What instrument"
@@ -603,6 +801,27 @@ while not dead
             endif
             target backpack
             settimer sbt_SongTimer 0
+        endif
+    endif
+
+    # --- Health check ---
+    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+        dclick sbt_Potion
+        settimer sbt_UseItemTimer 0
+        settimer sbt_DrankT 0
+        settimer sbt_HealT 0
+    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+        dclick sbt_Potion
+        settimer sbt_UseItemTimer 0
+    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+        settimer sbt_HealT 0
+        getlabel sbt_Potion sbt_PotionDesc
+        if "next usable in" in sbt_PotionDesc
+            // on cooldown
+        else
+            dclick sbt_Potion
+            settimer sbt_DrankT 0
+            settimer sbt_UseItemTimer 0
         endif
     endif
 
@@ -636,6 +855,45 @@ while not dead
         endif
     endif
 
+    endif
+
+    # --- Health check ---
+    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+        dclick sbt_Potion
+        settimer sbt_UseItemTimer 0
+        settimer sbt_DrankT 0
+        settimer sbt_HealT 0
+    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+        dclick sbt_Potion
+        settimer sbt_UseItemTimer 0
+    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+        settimer sbt_HealT 0
+        getlabel sbt_Potion sbt_PotionDesc
+        if "next usable in" in sbt_PotionDesc
+            // on cooldown
+        else
+            dclick sbt_Potion
+            settimer sbt_DrankT 0
+            settimer sbt_UseItemTimer 0
+        endif
+    endif
+
+    # --- Your own bandage: hold the veterinary supplies ---
+    if targetexists
+        if sbt_CurUp = 0
+            @setvar! sbt_CurUp 1
+            settimer sbt_CursorT 0
+        endif
+        if timer sbt_CursorT < 8000
+            settimer sbt_ResT 0
+        else
+            @setvar! sbt_Stuck 1
+        endif
+    elseif sbt_CurUp = 1
+        @setvar! sbt_CurUp 0
+        @setvar! sbt_Stuck 0
+    elseif insysmsg "You begin applying the bandages"
+        settimer sbt_ResT 0
     endif
 
     # --- Patrol: All Guard Me on time, before a new target is looked up ---
@@ -676,6 +934,38 @@ while not dead
         if not find sbt_BOT_TARGET ground -1 -1 sbt_TargetRange or dead sbt_BOT_TARGET
             while insysmsg "No one matching"
             endwhile
+            # --- You are aiming something: wait for you, 3 seconds at most ---
+            if targetexists and sbt_Stuck = 0
+                @setvar! sbt_CurUp 1
+                settimer sbt_ResT 0
+                settimer sbt_CursorT 0
+                while targetexists and timer sbt_CursorT < 3000
+                    wait 50
+                    # --- Health check ---
+                    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                        settimer sbt_DrankT 0
+                        settimer sbt_HealT 0
+                    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        settimer sbt_HealT 0
+                        getlabel sbt_Potion sbt_PotionDesc
+                        if "next usable in" in sbt_PotionDesc
+                            // on cooldown
+                        else
+                            dclick sbt_Potion
+                            settimer sbt_DrankT 0
+                            settimer sbt_UseItemTimer 0
+                        endif
+                    endif
+                endwhile
+                if targetexists
+                    @setvar! sbt_Stuck 1
+                endif
+            endif
             hotkey "Target Closest Non-Friendly Monster"
             getlabel backpack sbt_Ping
             @setvar! sbt_BOT_LT lasttarget
@@ -686,6 +976,38 @@ while not dead
                 # Somebody's pet, or out of sight: take the next one
                 if sbt_SkipBlocked = 1
                     if inlist sbt_IGNORE_CREATURES sbt_BOT_TARGET or inlist sbt_PROVO_SKIP sbt_BOT_TARGET
+                        # --- You are aiming something: wait for you, 3 seconds at most ---
+                        if targetexists and sbt_Stuck = 0
+                            @setvar! sbt_CurUp 1
+                            settimer sbt_ResT 0
+                            settimer sbt_CursorT 0
+                            while targetexists and timer sbt_CursorT < 3000
+                                wait 50
+                                # --- Health check ---
+                                if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                                    dclick sbt_Potion
+                                    settimer sbt_UseItemTimer 0
+                                    settimer sbt_DrankT 0
+                                    settimer sbt_HealT 0
+                                elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                                    dclick sbt_Potion
+                                    settimer sbt_UseItemTimer 0
+                                elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                                    settimer sbt_HealT 0
+                                    getlabel sbt_Potion sbt_PotionDesc
+                                    if "next usable in" in sbt_PotionDesc
+                                        // on cooldown
+                                    else
+                                        dclick sbt_Potion
+                                        settimer sbt_DrankT 0
+                                        settimer sbt_UseItemTimer 0
+                                    endif
+                                endif
+                            endwhile
+                            if targetexists
+                                @setvar! sbt_Stuck 1
+                            endif
+                        endif
                         hotkey "Next Non-Friendly Monster Target"
                         @setvar! sbt_BOT_LT lasttarget
                         @setvar! sbt_BOT_TARGET lasttarget
@@ -736,6 +1058,27 @@ while not dead
         endif
     endif
 
+    # --- Health check ---
+    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+        dclick sbt_Potion
+        settimer sbt_UseItemTimer 0
+        settimer sbt_DrankT 0
+        settimer sbt_HealT 0
+    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+        dclick sbt_Potion
+        settimer sbt_UseItemTimer 0
+    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+        settimer sbt_HealT 0
+        getlabel sbt_Potion sbt_PotionDesc
+        if "next usable in" in sbt_PotionDesc
+            // on cooldown
+        else
+            dclick sbt_Potion
+            settimer sbt_DrankT 0
+            settimer sbt_UseItemTimer 0
+        endif
+    endif
+
     # --- Patrol (roro's code from the Bow Tamer Bot) ---
     if sbt_Pets != 0 and followers = 0
         @setvar! sbt_Pets 0
@@ -744,7 +1087,39 @@ while not dead
     if sbt_UsePatrol = 1 and followers > 0
         # Every new monster: send the pets in
         if sbt_TargetValid = 1 and sbt_Pets != 2 and sbt_BOT_TARGET != sbt_PatrolT
-            if targetexists
+            # --- You are aiming something: wait for you, 3 seconds at most ---
+            if targetexists and sbt_Stuck = 0
+                @setvar! sbt_CurUp 1
+                settimer sbt_ResT 0
+                settimer sbt_CursorT 0
+                while targetexists and timer sbt_CursorT < 3000
+                    wait 50
+                    # --- Health check ---
+                    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                        settimer sbt_DrankT 0
+                        settimer sbt_HealT 0
+                    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        settimer sbt_HealT 0
+                        getlabel sbt_Potion sbt_PotionDesc
+                        if "next usable in" in sbt_PotionDesc
+                            // on cooldown
+                        else
+                            dclick sbt_Potion
+                            settimer sbt_DrankT 0
+                            settimer sbt_UseItemTimer 0
+                        endif
+                    endif
+                endwhile
+                if targetexists
+                    @setvar! sbt_Stuck 1
+                endif
+            endif
+            if targetexists and sbt_Res = 0
                 hotkey "Cancel Current Target"
             endif
             while insysmsg "Target cannot be seen"
@@ -811,6 +1186,27 @@ while not dead
         settimer sbt_ReissueAttackTimer 0
     endif
 
+    # --- Health check ---
+    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+        dclick sbt_Potion
+        settimer sbt_UseItemTimer 0
+        settimer sbt_DrankT 0
+        settimer sbt_HealT 0
+    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+        dclick sbt_Potion
+        settimer sbt_UseItemTimer 0
+    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+        settimer sbt_HealT 0
+        getlabel sbt_Potion sbt_PotionDesc
+        if "next usable in" in sbt_PotionDesc
+            // on cooldown
+        else
+            dclick sbt_Potion
+            settimer sbt_DrankT 0
+            settimer sbt_UseItemTimer 0
+        endif
+    endif
+
     # --- Target marker ---
     if sbt_ShowTargetMarker = 1 and sbt_Noise = 1 and timer sbt_TargetMarkerTimer >= sbt_TargetMarkerCD
         if sbt_TargetValid = 1
@@ -853,6 +1249,7 @@ while not dead
             @setvar! sbt_Pets 3
             settimer sbt_PatrolTimer 0
         endif
+        @setvar! sbt_Res 0
         useskill 'Peacemaking'
         wft 500
         if insysmsg "What instrument"
@@ -894,12 +1291,12 @@ while not dead
                 settimer sbt_BardSkillTimer 0
             endif
         endif
-        if targetexists
+        if targetexists and sbt_Res = 0
             hotkey "Cancel Current Target"
         endif
     endif
 
-    if sbt_TargetValid = 1
+    if sbt_TargetValid = 1 and sbt_BardReady = 1
         # --- What was already done on this target ---
         @setvar! sbt_SkipDiscord 0
         @setvar! sbt_SkipPeace 0
@@ -921,27 +1318,39 @@ while not dead
             endif
         endif
 
-        # --- Whose turn: provocation or discordance ---
-        # New target: start with the skill chosen in sbt_ProvoFirst
+        if sbt_UseDiscord = 0
+            @setvar! sbt_SkipDiscord 1
+        endif
+        # No peace while the pets are on patrol
+        if sbt_UsePeace = 0 or sbt_Pets = 2
+            @setvar! sbt_SkipPeace 1
+        endif
+
+        # --- Whose turn: 0 = discord, 1 = peace, 2 = provo ---
         if sbt_BOT_TARGET != sbt_TurnTarget
             @setvar! sbt_TurnTarget sbt_BOT_TARGET
-            if sbt_ProvoFirst = 1
-                @setvar! sbt_DiscordTurn 0
-            else
-                @setvar! sbt_DiscordTurn 1
+            @setvar! sbt_Step 0
+        endif
+        if sbt_Step = 0 and sbt_SkipDiscord = 1
+            @setvar! sbt_Step sbt_AftD
+        endif
+        if sbt_Step = 1 and sbt_BardOrder = 2 and sbt_SkipPeace = 1
+            @setvar! sbt_Step sbt_AftC
+        endif
+        if sbt_Step = 2
+            if sbt_UseProvo = 0 or sbt_SkipProvo = 1 or timer sbt_ProvoRetryTimer < sbt_ProvoRetryCD
+                @setvar! sbt_Step sbt_AftP
             endif
         endif
-        # A discord turn that cannot be used goes back to provo
-        if sbt_DiscordTurn = 1
-            if sbt_UseDiscord = 0 or sbt_SkipDiscord = 1
-                @setvar! sbt_DiscordTurn 0
-            endif
+        if sbt_Step = 1 and sbt_BardOrder != 2 and sbt_SkipPeace = 1
+            @setvar! sbt_Step sbt_AftC
         endif
 
         # --- Provocation ---
-        if sbt_UseProvo = 1 and sbt_SkipProvo = 0 and sbt_DiscordTurn = 0 and sbt_BardReady = 1 and timer sbt_ProvoRetryTimer >= sbt_ProvoRetryCD
+        if sbt_UseProvo = 1 and sbt_SkipProvo = 0 and sbt_Step = 2 and sbt_BardReady = 1 and timer sbt_ProvoRetryTimer >= sbt_ProvoRetryCD
             @setvar! sbt_BARD_TARGET1 sbt_BOT_TARGET
             @setvar! sbt_BARD_TARGET2 0
+            @setvar! sbt_Res 1
             # Search a partner: cycle Next until a valid one is found
             @setvar! sbt_FirstTry 0
             for 10
@@ -949,6 +1358,58 @@ while not dead
                     say "All Guard Me" 128
                     @setvar! sbt_Pets 3
                     settimer sbt_PatrolTimer 0
+                endif
+                # --- Health check ---
+                if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                    dclick sbt_Potion
+                    settimer sbt_UseItemTimer 0
+                    settimer sbt_DrankT 0
+                    settimer sbt_HealT 0
+                elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                    dclick sbt_Potion
+                    settimer sbt_UseItemTimer 0
+                elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                    settimer sbt_HealT 0
+                    getlabel sbt_Potion sbt_PotionDesc
+                    if "next usable in" in sbt_PotionDesc
+                        // on cooldown
+                    else
+                        dclick sbt_Potion
+                        settimer sbt_DrankT 0
+                        settimer sbt_UseItemTimer 0
+                    endif
+                endif
+                # --- You are aiming something: wait for you, 3 seconds at most ---
+                if targetexists and sbt_Stuck = 0
+                    @setvar! sbt_CurUp 1
+                    settimer sbt_ResT 0
+                    settimer sbt_CursorT 0
+                    while targetexists and timer sbt_CursorT < 3000
+                        wait 50
+                        # --- Health check ---
+                        if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                            dclick sbt_Potion
+                            settimer sbt_UseItemTimer 0
+                            settimer sbt_DrankT 0
+                            settimer sbt_HealT 0
+                        elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                            dclick sbt_Potion
+                            settimer sbt_UseItemTimer 0
+                        elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                            settimer sbt_HealT 0
+                            getlabel sbt_Potion sbt_PotionDesc
+                            if "next usable in" in sbt_PotionDesc
+                                // on cooldown
+                            else
+                                dclick sbt_Potion
+                                settimer sbt_DrankT 0
+                                settimer sbt_UseItemTimer 0
+                            endif
+                        endif
+                    endwhile
+                    if targetexists
+                        @setvar! sbt_Stuck 1
+                    endif
                 endif
                 hotkey "Next Non-Friendly Monster Target"
                 if sbt_FastSearch = 0
@@ -985,6 +1446,7 @@ while not dead
 
             if sbt_BARD_TARGET2 = 0
                 settimer sbt_ProvoRetryTimer 0
+                @setvar! sbt_Step sbt_AftP
                 if sbt_Debug = 1
                     overhead "- nopartner -" 946
                 endif
@@ -996,8 +1458,41 @@ while not dead
                     overhead "- provoking -" 53 sbt_BARD_TARGET1
                     overhead "- provoking -" 53 sbt_BARD_TARGET2
                 endif
-                # Provo attempted: next bard turn goes to discord
-                @setvar! sbt_DiscordTurn 1
+                # Tried: the next skill is up
+                @setvar! sbt_Step sbt_AftP
+                # --- You are aiming something: wait for you, 3 seconds at most ---
+                if targetexists and sbt_Stuck = 0
+                    @setvar! sbt_CurUp 1
+                    settimer sbt_ResT 0
+                    settimer sbt_CursorT 0
+                    while targetexists and timer sbt_CursorT < 3000
+                        wait 50
+                        # --- Health check ---
+                        if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                            dclick sbt_Potion
+                            settimer sbt_UseItemTimer 0
+                            settimer sbt_DrankT 0
+                            settimer sbt_HealT 0
+                        elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                            dclick sbt_Potion
+                            settimer sbt_UseItemTimer 0
+                        elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                            settimer sbt_HealT 0
+                            getlabel sbt_Potion sbt_PotionDesc
+                            if "next usable in" in sbt_PotionDesc
+                                // on cooldown
+                            else
+                                dclick sbt_Potion
+                                settimer sbt_DrankT 0
+                                settimer sbt_UseItemTimer 0
+                            endif
+                        endif
+                    endwhile
+                    if targetexists
+                        @setvar! sbt_Stuck 1
+                    endif
+                endif
+                @setvar! sbt_Res 0
                 useskill 'Provocation'
                 wft 500
                 if insysmsg "What instrument"
@@ -1044,6 +1539,26 @@ while not dead
                         @setvar! sbt_Res 6
                         break
                     endif
+                    # --- Health check ---
+                    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                        settimer sbt_DrankT 0
+                        settimer sbt_HealT 0
+                    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        settimer sbt_HealT 0
+                        getlabel sbt_Potion sbt_PotionDesc
+                        if "next usable in" in sbt_PotionDesc
+                            // on cooldown
+                        else
+                            dclick sbt_Potion
+                            settimer sbt_DrankT 0
+                            settimer sbt_UseItemTimer 0
+                        endif
+                    endif
                     wait 100
                 endfor
 
@@ -1061,6 +1576,7 @@ while not dead
                     endif
                     settimer sbt_BardSkillTimer 0
                 elseif sbt_Res = 3
+                    @setvar! sbt_Step 2
                     settimer sbt_BardWaitTimer 0
                     if sbt_Debug = 1
                         overhead "- cooldown -" 946
@@ -1068,6 +1584,7 @@ while not dead
                 elseif sbt_Res = 4
                     if sbt_Stage = 2
                         # Partner out of sight: skip it for a while
+                        @setvar! sbt_Step 2
                         pushlist sbt_PROVO_SKIP sbt_BARD_TARGET2
                         if sbt_Debug = 1
                             overhead "- unseen -" 946 sbt_BARD_TARGET2
@@ -1082,6 +1599,7 @@ while not dead
                         overhead "- immune -" 946 sbt_BARD_TARGET2
                     endif
                 elseif sbt_Res = 6
+                    @setvar! sbt_Step 2
                     pushlist sbt_PROVO_SKIP sbt_BARD_TARGET2
                     if sbt_Debug = 1
                         overhead "- toofar -" 946 sbt_BARD_TARGET2
@@ -1090,8 +1608,29 @@ while not dead
                     settimer sbt_ProvoRetryTimer 0
                 endif
             endif
-            if targetexists
+            if targetexists and sbt_Res = 0
                 hotkey "Cancel Current Target"
+            endif
+        endif
+
+        # --- Health check ---
+        if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+            dclick sbt_Potion
+            settimer sbt_UseItemTimer 0
+            settimer sbt_DrankT 0
+            settimer sbt_HealT 0
+        elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+            dclick sbt_Potion
+            settimer sbt_UseItemTimer 0
+        elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+            settimer sbt_HealT 0
+            getlabel sbt_Potion sbt_PotionDesc
+            if "next usable in" in sbt_PotionDesc
+                // on cooldown
+            else
+                dclick sbt_Potion
+                settimer sbt_DrankT 0
+                settimer sbt_UseItemTimer 0
             endif
         endif
 
@@ -1103,15 +1642,46 @@ while not dead
         endif
 
         # --- Discordance ---
-        if sbt_UseDiscord = 1 and sbt_SkipDiscord = 0 and sbt_BardReady = 1
+        if sbt_UseDiscord = 1 and sbt_SkipDiscord = 0 and sbt_Step = 0 and sbt_BardReady = 1
             @setvar! sbt_BardReady 0
             while insysmsg "What instrument" or insysmsg "You play successfully" or insysmsg "You fail to" or insysmsg "You must wait a few moments" or insysmsg "Target cannot be seen" or insysmsg "too far away"
             endwhile
             if sbt_Noise = 1
                 overhead "- discording -" 53 sbt_BOT_TARGET
             endif
-            # Discord attempted: next bard turn goes to provo
-            @setvar! sbt_DiscordTurn 0
+            # --- You are aiming something: wait for you, 3 seconds at most ---
+            if targetexists and sbt_Stuck = 0
+                @setvar! sbt_CurUp 1
+                settimer sbt_ResT 0
+                settimer sbt_CursorT 0
+                while targetexists and timer sbt_CursorT < 3000
+                    wait 50
+                    # --- Health check ---
+                    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                        settimer sbt_DrankT 0
+                        settimer sbt_HealT 0
+                    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        settimer sbt_HealT 0
+                        getlabel sbt_Potion sbt_PotionDesc
+                        if "next usable in" in sbt_PotionDesc
+                            // on cooldown
+                        else
+                            dclick sbt_Potion
+                            settimer sbt_DrankT 0
+                            settimer sbt_UseItemTimer 0
+                        endif
+                    endif
+                endwhile
+                if targetexists
+                    @setvar! sbt_Stuck 1
+                endif
+            endif
+            @setvar! sbt_Res 0
             useskill 'Discordance'
             wft 500
             if insysmsg "What instrument"
@@ -1124,6 +1694,7 @@ while not dead
             endif
             if targetexists
                 target sbt_BOT_TARGET
+                @setvar! sbt_Step sbt_AftD
                 @setvar! sbt_Res 0
                 for 10
                     if sbt_Pets = 2 and timer sbt_PatrolTimer >= sbt_PatrolTime
@@ -1144,6 +1715,26 @@ while not dead
                         @setvar! sbt_Res 4
                         break
                     endif
+                    # --- Health check ---
+                    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                        settimer sbt_DrankT 0
+                        settimer sbt_HealT 0
+                    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        settimer sbt_HealT 0
+                        getlabel sbt_Potion sbt_PotionDesc
+                        if "next usable in" in sbt_PotionDesc
+                            // on cooldown
+                        else
+                            dclick sbt_Potion
+                            settimer sbt_DrankT 0
+                            settimer sbt_UseItemTimer 0
+                        endif
+                    endif
                     wait 100
                 endfor
                 if sbt_Res = 1
@@ -1152,6 +1743,7 @@ while not dead
                     settimer sbt_DiscordedTimer 0
                     settimer sbt_BardSkillTimer 0
                 elseif sbt_Res = 3
+                    @setvar! sbt_Step 0
                     settimer sbt_BardWaitTimer 0
                     if sbt_Debug = 1
                         overhead "- cooldown -" 946
@@ -1172,8 +1764,29 @@ while not dead
                     settimer sbt_BardSkillTimer 0
                 endif
             endif
-            if targetexists
+            if targetexists and sbt_Res = 0
                 hotkey "Cancel Current Target"
+            endif
+        endif
+
+        # --- Health check ---
+        if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+            dclick sbt_Potion
+            settimer sbt_UseItemTimer 0
+            settimer sbt_DrankT 0
+            settimer sbt_HealT 0
+        elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+            dclick sbt_Potion
+            settimer sbt_UseItemTimer 0
+        elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+            settimer sbt_HealT 0
+            getlabel sbt_Potion sbt_PotionDesc
+            if "next usable in" in sbt_PotionDesc
+                // on cooldown
+            else
+                dclick sbt_Potion
+                settimer sbt_DrankT 0
+                settimer sbt_UseItemTimer 0
             endif
         endif
 
@@ -1181,13 +1794,46 @@ while not dead
         if sbt_UsePatrol = 1 and sbt_Pets = 2
             @setvar! sbt_SkipPeace 1
         endif
-        if sbt_UsePeace = 1 and sbt_SkipPeace = 0 and sbt_BardReady = 1
+        if sbt_UsePeace = 1 and sbt_SkipPeace = 0 and sbt_Step = 1 and sbt_BardReady = 1
             @setvar! sbt_BardReady 0
             while insysmsg "What instrument" or insysmsg "You play successfully" or insysmsg "You fail to" or insysmsg "You must wait a few moments" or insysmsg "Target cannot be seen" or insysmsg "too far away"
             endwhile
             if sbt_Noise = 1
                 overhead "- peacing -" 53 sbt_BOT_TARGET
             endif
+            # --- You are aiming something: wait for you, 3 seconds at most ---
+            if targetexists and sbt_Stuck = 0
+                @setvar! sbt_CurUp 1
+                settimer sbt_ResT 0
+                settimer sbt_CursorT 0
+                while targetexists and timer sbt_CursorT < 3000
+                    wait 50
+                    # --- Health check ---
+                    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                        settimer sbt_DrankT 0
+                        settimer sbt_HealT 0
+                    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        settimer sbt_HealT 0
+                        getlabel sbt_Potion sbt_PotionDesc
+                        if "next usable in" in sbt_PotionDesc
+                            // on cooldown
+                        else
+                            dclick sbt_Potion
+                            settimer sbt_DrankT 0
+                            settimer sbt_UseItemTimer 0
+                        endif
+                    endif
+                endwhile
+                if targetexists
+                    @setvar! sbt_Stuck 1
+                endif
+            endif
+            @setvar! sbt_Res 0
             useskill 'Peacemaking'
             wft 500
             if insysmsg "What instrument"
@@ -1200,6 +1846,7 @@ while not dead
             endif
             if targetexists
                 target sbt_BOT_TARGET
+                @setvar! sbt_Step sbt_AftC
                 @setvar! sbt_Res 0
                 for 10
                     if insysmsg "You play successfully"
@@ -1215,6 +1862,26 @@ while not dead
                         @setvar! sbt_Res 4
                         break
                     endif
+                    # --- Health check ---
+                    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                        settimer sbt_DrankT 0
+                        settimer sbt_HealT 0
+                    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        settimer sbt_HealT 0
+                        getlabel sbt_Potion sbt_PotionDesc
+                        if "next usable in" in sbt_PotionDesc
+                            // on cooldown
+                        else
+                            dclick sbt_Potion
+                            settimer sbt_DrankT 0
+                            settimer sbt_UseItemTimer 0
+                        endif
+                    endif
                     wait 100
                 endfor
                 if sbt_Res = 1
@@ -1223,6 +1890,7 @@ while not dead
                     settimer sbt_PacifiedTimer 0
                     settimer sbt_BardSkillTimer 0
                 elseif sbt_Res = 3
+                    @setvar! sbt_Step 1
                     settimer sbt_BardWaitTimer 0
                     if sbt_Debug = 1
                         overhead "- cooldown -" 946
@@ -1243,7 +1911,7 @@ while not dead
                     settimer sbt_BardSkillTimer 0
                 endif
             endif
-            if targetexists
+            if targetexists and sbt_Res = 0
                 hotkey "Cancel Current Target"
             endif
         endif
@@ -1255,6 +1923,27 @@ while not dead
             say "All Guard Me" 128
             @setvar! sbt_Pets 3
             settimer sbt_PatrolTimer 0
+        endif
+    endif
+
+    # --- Health check ---
+    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+        dclick sbt_Potion
+        settimer sbt_UseItemTimer 0
+        settimer sbt_DrankT 0
+        settimer sbt_HealT 0
+    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+        dclick sbt_Potion
+        settimer sbt_UseItemTimer 0
+    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= 2000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+        settimer sbt_HealT 0
+        getlabel sbt_Potion sbt_PotionDesc
+        if "next usable in" in sbt_PotionDesc
+            // on cooldown
+        else
+            dclick sbt_Potion
+            settimer sbt_DrankT 0
+            settimer sbt_UseItemTimer 0
         endif
     endif
 

@@ -1,9 +1,9 @@
 #####################################################################
 #
-#   BARD DEXXER, ALL IN ONE   v1.2
+#   BARD DEXXER, ALL IN ONE   v1.3
 #   UO Outlands - Razor (ClassicUO)
 #
-#   This file has 2883 lines. If yours has fewer, it was cut short.
+#   This file has 3412 lines. If yours has fewer, it was cut short.
 #
 #####################################################################
 #
@@ -30,6 +30,8 @@
 #   Keeps up     bard songs, food, poison on the weapon
 #   Saves you    opens a trapped pouch when paralyzed, puts a disarmed
 #                weapon back in your hand
+#   Lets you res holds its own bandages while you use one on
+#                somebody else
 #   Warns you    low on potions, bandages or ammo, too heavy, pouch stolen
 #
 # WHAT IT ADDS IN WAR MODE
@@ -233,6 +235,12 @@
 @setvar! sbt_UseBandages 1
 # Hit points lost. Poison, bleed and disease start a bandage too
 @setvar! sbt_BandageHpDiff 5
+
+# --- Your own bandages on other people (res, heal a friend) ---
+# When you use a bandage yourself, the script does not start one on you
+# for this long. Potions and chivalry heals go on. Milliseconds, 0 = off.
+# A bandage on somebody else takes 5 to 7.5 seconds
+@setvar! sbt_ResHoldCD 8000
 
 # --- Heal potion ---
 @setvar! sbt_UseHealPotion 1
@@ -452,12 +460,12 @@
 #####################################################################
 
 # --- Version shown at the start ---
-@setvar! sbt_Version 1020
+@setvar! sbt_Version 1030
 if not varexist sbt_AllShownVersion
     @setvar! sbt_AllShownVersion 0
 endif
 if sbt_AllShownVersion != sbt_Version
-    overhead "Bard Dexxer, all in one v1.2" 89
+    overhead "Bard Dexxer, all in one v1.3" 89
     @setvar! sbt_AllShownVersion sbt_Version
 endif
 # --- Barding order ---
@@ -582,6 +590,9 @@ if not timerexists sbt_MadeOnce
     endif
     if not timerexists sbt_UseItemTimer
         settimer sbt_UseItemTimer sbt_UseItemCD
+    endif
+    if not timerexists sbt_ResT
+        settimer sbt_ResT 60000
     endif
     if not timerexists sbt_BandageTimer
         settimer sbt_BandageTimer 60000
@@ -711,6 +722,10 @@ if not timerexists sbt_MadeOnce
     endif
     settimer sbt_MadeOnce 0
 endif
+settimer sbt_CursorT 0
+@setvar! sbt_CurUp 0
+@setvar! sbt_Stuck 0
+@setvar! sbt_OwnBand 0
 removelist sbt_NotPet
 createlist sbt_NotPet
 @setvar! sbt_RedPouchCountTotal 0
@@ -747,11 +762,37 @@ while not dead
         warmode off
         stop
     endif
+    # --- Your own bandage on somebody else: hold the self bandage ---
+    if targetexists and sbt_ThrOp = 0
+        if sbt_CurUp = 0
+            @setvar! sbt_CurUp 1
+            settimer sbt_CursorT 0
+        endif
+        if timer sbt_CursorT < 8000
+            settimer sbt_ResT 0
+        else
+            @setvar! sbt_Stuck 1
+        endif
+    elseif sbt_CurUp = 1
+        @setvar! sbt_CurUp 0
+        @setvar! sbt_Stuck 0
+    elseif insysmsg "You begin applying the bandages"
+        if sbt_OwnBand = 1
+            @setvar! sbt_OwnBand 0
+        else
+            settimer sbt_ResT 0
+        endif
+    endif
     # --- Healing: bandage, cure, Panacea, chivalry, heal potion ---
     if diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease"
-        if sbt_UseBandages = 1 and not bandaging and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
-            hotkey 'Bandage Self'
-            settimer sbt_BandageTimer 0
+        if sbt_UseBandages = 1 and not bandaging and timer sbt_ResT >= sbt_ResHoldCD and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
+            if targetexists and sbt_Stuck = 0 and sbt_ThrOp = 0
+                settimer sbt_ResT 0
+            else
+                hotkey 'Bandage Self'
+                @setvar! sbt_OwnBand 1
+                settimer sbt_BandageTimer 0
+            endif
         endif
         if sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
             dclick sbt_Potion
@@ -910,6 +951,27 @@ while not dead
             endif
         endif
     endif
+    # --- Your own bandage on somebody else: hold the self bandage ---
+    if targetexists and sbt_ThrOp = 0
+        if sbt_CurUp = 0
+            @setvar! sbt_CurUp 1
+            settimer sbt_CursorT 0
+        endif
+        if timer sbt_CursorT < 8000
+            settimer sbt_ResT 0
+        else
+            @setvar! sbt_Stuck 1
+        endif
+    elseif sbt_CurUp = 1
+        @setvar! sbt_CurUp 0
+        @setvar! sbt_Stuck 0
+    elseif insysmsg "You begin applying the bandages"
+        if sbt_OwnBand = 1
+            @setvar! sbt_OwnBand 0
+        else
+            settimer sbt_ResT 0
+        endif
+    endif
     # --- Health check ---
     if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
         dclick sbt_Potion
@@ -943,9 +1005,14 @@ while not dead
     elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
         dclick sbt_Potion
         settimer sbt_UseItemTimer 0
-    elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
-        hotkey 'Bandage Self'
-        settimer sbt_BandageTimer 0
+    elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_ResT >= sbt_ResHoldCD and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
+        if targetexists and sbt_Stuck = 0 and sbt_ThrOp = 0
+            settimer sbt_ResT 0
+        else
+            hotkey 'Bandage Self'
+            @setvar! sbt_OwnBand 1
+            settimer sbt_BandageTimer 0
+        endif
     elseif findbuff "bleed" or findbuff "disease" and sbt_UsePanacea = 1 and not poisoned and not queued and timer sbt_PanaT >= 30000 and timer sbt_UseItemTimer >= sbt_UseItemCD and not findbuff "panacea potion cooldown" and findtype 3847 self as sbt_Potion
         dclick sbt_Potion
         settimer sbt_UseItemTimer 0
@@ -1114,6 +1181,38 @@ while not dead
             if sbt_SongDiscord = 1 and not findbuff "song of discordance" and timer sbt_SongTimer >= sbt_SongRetryCD
                 while insysmsg "What instrument"
                 endwhile
+                # --- You are aiming something: wait for you, 3 seconds at most ---
+                if targetexists and sbt_Stuck = 0
+                    @setvar! sbt_CurUp 1
+                    settimer sbt_ResT 0
+                    settimer sbt_CursorT 0
+                    while targetexists and timer sbt_CursorT < 3000
+                        wait 50
+                        # --- Potions while waiting ---
+                        if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                            dclick sbt_Potion
+                            settimer sbt_UseItemTimer 0
+                            settimer sbt_DrankT 0
+                            settimer sbt_HealT 0
+                        elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                            dclick sbt_Potion
+                            settimer sbt_UseItemTimer 0
+                        elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= sbt_HealLookCD and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                            settimer sbt_HealT 0
+                            getlabel sbt_Potion sbt_PotionDesc
+                            if "next usable in" in sbt_PotionDesc
+                            else
+                                dclick sbt_Potion
+                                settimer sbt_DrankT 0
+                                settimer sbt_UseItemTimer 0
+                            endif
+                        endif
+                    endwhile
+                    if targetexists
+                        @setvar! sbt_Stuck 1
+                    endif
+                endif
+                @setvar! sbt_Res 0
                 useskill 'Discordance'
                 wft 500
                 if insysmsg "What instrument"
@@ -1130,6 +1229,38 @@ while not dead
             if sbt_SongPeace = 1 and not findbuff "song of peacemaking" and timer sbt_SongTimer >= sbt_SongRetryCD
                 while insysmsg "What instrument"
                 endwhile
+                # --- You are aiming something: wait for you, 3 seconds at most ---
+                if targetexists and sbt_Stuck = 0
+                    @setvar! sbt_CurUp 1
+                    settimer sbt_ResT 0
+                    settimer sbt_CursorT 0
+                    while targetexists and timer sbt_CursorT < 3000
+                        wait 50
+                        # --- Potions while waiting ---
+                        if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                            dclick sbt_Potion
+                            settimer sbt_UseItemTimer 0
+                            settimer sbt_DrankT 0
+                            settimer sbt_HealT 0
+                        elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                            dclick sbt_Potion
+                            settimer sbt_UseItemTimer 0
+                        elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= sbt_HealLookCD and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                            settimer sbt_HealT 0
+                            getlabel sbt_Potion sbt_PotionDesc
+                            if "next usable in" in sbt_PotionDesc
+                            else
+                                dclick sbt_Potion
+                                settimer sbt_DrankT 0
+                                settimer sbt_UseItemTimer 0
+                            endif
+                        endif
+                    endwhile
+                    if targetexists
+                        @setvar! sbt_Stuck 1
+                    endif
+                endif
+                @setvar! sbt_Res 0
                 useskill 'Peacemaking'
                 wft 500
                 if insysmsg "What instrument"
@@ -1146,6 +1277,38 @@ while not dead
             if sbt_SongProvo = 1 and not findbuff "song of provocation" and timer sbt_SongTimer >= sbt_SongRetryCD
                 while insysmsg "What instrument"
                 endwhile
+                # --- You are aiming something: wait for you, 3 seconds at most ---
+                if targetexists and sbt_Stuck = 0
+                    @setvar! sbt_CurUp 1
+                    settimer sbt_ResT 0
+                    settimer sbt_CursorT 0
+                    while targetexists and timer sbt_CursorT < 3000
+                        wait 50
+                        # --- Potions while waiting ---
+                        if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                            dclick sbt_Potion
+                            settimer sbt_UseItemTimer 0
+                            settimer sbt_DrankT 0
+                            settimer sbt_HealT 0
+                        elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                            dclick sbt_Potion
+                            settimer sbt_UseItemTimer 0
+                        elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= sbt_HealLookCD and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                            settimer sbt_HealT 0
+                            getlabel sbt_Potion sbt_PotionDesc
+                            if "next usable in" in sbt_PotionDesc
+                            else
+                                dclick sbt_Potion
+                                settimer sbt_DrankT 0
+                                settimer sbt_UseItemTimer 0
+                            endif
+                        endif
+                    endwhile
+                    if targetexists
+                        @setvar! sbt_Stuck 1
+                    endif
+                endif
+                @setvar! sbt_Res 0
                 useskill 'Provocation'
                 wft 500
                 if insysmsg "What instrument"
@@ -1159,6 +1322,27 @@ while not dead
                 target backpack
                 settimer sbt_SongTimer 0
             endif
+        endif
+    endif
+    # --- Your own bandage on somebody else: hold the self bandage ---
+    if targetexists and sbt_ThrOp = 0
+        if sbt_CurUp = 0
+            @setvar! sbt_CurUp 1
+            settimer sbt_CursorT 0
+        endif
+        if timer sbt_CursorT < 8000
+            settimer sbt_ResT 0
+        else
+            @setvar! sbt_Stuck 1
+        endif
+    elseif sbt_CurUp = 1
+        @setvar! sbt_CurUp 0
+        @setvar! sbt_Stuck 0
+    elseif insysmsg "You begin applying the bandages"
+        if sbt_OwnBand = 1
+            @setvar! sbt_OwnBand 0
+        else
+            settimer sbt_ResT 0
         endif
     endif
     # --- Health check ---
@@ -1194,9 +1378,14 @@ while not dead
     elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
         dclick sbt_Potion
         settimer sbt_UseItemTimer 0
-    elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
-        hotkey 'Bandage Self'
-        settimer sbt_BandageTimer 0
+    elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_ResT >= sbt_ResHoldCD and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
+        if targetexists and sbt_Stuck = 0 and sbt_ThrOp = 0
+            settimer sbt_ResT 0
+        else
+            hotkey 'Bandage Self'
+            @setvar! sbt_OwnBand 1
+            settimer sbt_BandageTimer 0
+        endif
     elseif findbuff "bleed" or findbuff "disease" and sbt_UsePanacea = 1 and not poisoned and not queued and timer sbt_PanaT >= 30000 and timer sbt_UseItemTimer >= sbt_UseItemCD and not findbuff "panacea potion cooldown" and findtype 3847 self as sbt_Potion
         dclick sbt_Potion
         settimer sbt_UseItemTimer 0
@@ -1233,6 +1422,37 @@ while not dead
             settimer sbt_ClosT 0
             while insysmsg "No one matching"
             endwhile
+            # --- You are aiming something: wait for you, 3 seconds at most ---
+            if targetexists and sbt_Stuck = 0
+                @setvar! sbt_CurUp 1
+                settimer sbt_ResT 0
+                settimer sbt_CursorT 0
+                while targetexists and timer sbt_CursorT < 3000
+                    wait 50
+                    # --- Potions while waiting ---
+                    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                        settimer sbt_DrankT 0
+                        settimer sbt_HealT 0
+                    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= sbt_HealLookCD and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        settimer sbt_HealT 0
+                        getlabel sbt_Potion sbt_PotionDesc
+                        if "next usable in" in sbt_PotionDesc
+                        else
+                            dclick sbt_Potion
+                            settimer sbt_DrankT 0
+                            settimer sbt_UseItemTimer 0
+                        endif
+                    endif
+                endwhile
+                if targetexists
+                    @setvar! sbt_Stuck 1
+                endif
+            endif
             hotkey "Target Closest Non-Friendly Monster"
             @setvar! sbt_New lasttarget
             @setvar! sbt_BOT_LT lasttarget
@@ -1269,6 +1489,37 @@ while not dead
         if not find sbt_BOT_TARGET ground -1 -1 sbt_TargetRange or dead sbt_BOT_TARGET
             while insysmsg "No one matching"
             endwhile
+            # --- You are aiming something: wait for you, 3 seconds at most ---
+            if targetexists and sbt_Stuck = 0
+                @setvar! sbt_CurUp 1
+                settimer sbt_ResT 0
+                settimer sbt_CursorT 0
+                while targetexists and timer sbt_CursorT < 3000
+                    wait 50
+                    # --- Potions while waiting ---
+                    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                        settimer sbt_DrankT 0
+                        settimer sbt_HealT 0
+                    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= sbt_HealLookCD and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        settimer sbt_HealT 0
+                        getlabel sbt_Potion sbt_PotionDesc
+                        if "next usable in" in sbt_PotionDesc
+                        else
+                            dclick sbt_Potion
+                            settimer sbt_DrankT 0
+                            settimer sbt_UseItemTimer 0
+                        endif
+                    endif
+                endwhile
+                if targetexists
+                    @setvar! sbt_Stuck 1
+                endif
+            endif
             hotkey "Target Closest Non-Friendly Monster"
             getlabel backpack sbt_Ping
             @setvar! sbt_BOT_LT lasttarget
@@ -1278,6 +1529,37 @@ while not dead
                 @setvar! sbt_BOT_TARGET lasttarget
                 if sbt_SkipBlocked = 1
                     if inlist sbt_IGNORE_CREATURES sbt_BOT_TARGET or inlist sbt_UNSEEN sbt_BOT_TARGET
+                        # --- You are aiming something: wait for you, 3 seconds at most ---
+                        if targetexists and sbt_Stuck = 0
+                            @setvar! sbt_CurUp 1
+                            settimer sbt_ResT 0
+                            settimer sbt_CursorT 0
+                            while targetexists and timer sbt_CursorT < 3000
+                                wait 50
+                                # --- Potions while waiting ---
+                                if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                                    dclick sbt_Potion
+                                    settimer sbt_UseItemTimer 0
+                                    settimer sbt_DrankT 0
+                                    settimer sbt_HealT 0
+                                elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                                    dclick sbt_Potion
+                                    settimer sbt_UseItemTimer 0
+                                elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= sbt_HealLookCD and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                                    settimer sbt_HealT 0
+                                    getlabel sbt_Potion sbt_PotionDesc
+                                    if "next usable in" in sbt_PotionDesc
+                                    else
+                                        dclick sbt_Potion
+                                        settimer sbt_DrankT 0
+                                        settimer sbt_UseItemTimer 0
+                                    endif
+                                endif
+                            endwhile
+                            if targetexists
+                                @setvar! sbt_Stuck 1
+                            endif
+                        endif
                         hotkey "Next Non-Friendly Monster Target"
                         @setvar! sbt_BOT_LT lasttarget
                         @setvar! sbt_BOT_TARGET lasttarget
@@ -1331,6 +1613,27 @@ while not dead
             settimer sbt_ReissueAttackTimer 0
         endif
     endif
+    # --- Your own bandage on somebody else: hold the self bandage ---
+    if targetexists and sbt_ThrOp = 0
+        if sbt_CurUp = 0
+            @setvar! sbt_CurUp 1
+            settimer sbt_CursorT 0
+        endif
+        if timer sbt_CursorT < 8000
+            settimer sbt_ResT 0
+        else
+            @setvar! sbt_Stuck 1
+        endif
+    elseif sbt_CurUp = 1
+        @setvar! sbt_CurUp 0
+        @setvar! sbt_Stuck 0
+    elseif insysmsg "You begin applying the bandages"
+        if sbt_OwnBand = 1
+            @setvar! sbt_OwnBand 0
+        else
+            settimer sbt_ResT 0
+        endif
+    endif
     # --- Health check ---
     if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
         dclick sbt_Potion
@@ -1364,9 +1667,14 @@ while not dead
     elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
         dclick sbt_Potion
         settimer sbt_UseItemTimer 0
-    elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
-        hotkey 'Bandage Self'
-        settimer sbt_BandageTimer 0
+    elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_ResT >= sbt_ResHoldCD and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
+        if targetexists and sbt_Stuck = 0 and sbt_ThrOp = 0
+            settimer sbt_ResT 0
+        else
+            hotkey 'Bandage Self'
+            @setvar! sbt_OwnBand 1
+            settimer sbt_BandageTimer 0
+        endif
     elseif findbuff "bleed" or findbuff "disease" and sbt_UsePanacea = 1 and not poisoned and not queued and timer sbt_PanaT >= 30000 and timer sbt_UseItemTimer >= sbt_UseItemCD and not findbuff "panacea potion cooldown" and findtype 3847 self as sbt_Potion
         dclick sbt_Potion
         settimer sbt_UseItemTimer 0
@@ -1605,6 +1913,27 @@ while not dead
             endif
         endif
     endif
+    # --- Your own bandage on somebody else: hold the self bandage ---
+    if targetexists and sbt_ThrOp = 0
+        if sbt_CurUp = 0
+            @setvar! sbt_CurUp 1
+            settimer sbt_CursorT 0
+        endif
+        if timer sbt_CursorT < 8000
+            settimer sbt_ResT 0
+        else
+            @setvar! sbt_Stuck 1
+        endif
+    elseif sbt_CurUp = 1
+        @setvar! sbt_CurUp 0
+        @setvar! sbt_Stuck 0
+    elseif insysmsg "You begin applying the bandages"
+        if sbt_OwnBand = 1
+            @setvar! sbt_OwnBand 0
+        else
+            settimer sbt_ResT 0
+        endif
+    endif
     # --- Health check ---
     if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
         dclick sbt_Potion
@@ -1638,9 +1967,14 @@ while not dead
     elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
         dclick sbt_Potion
         settimer sbt_UseItemTimer 0
-    elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
-        hotkey 'Bandage Self'
-        settimer sbt_BandageTimer 0
+    elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_ResT >= sbt_ResHoldCD and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
+        if targetexists and sbt_Stuck = 0 and sbt_ThrOp = 0
+            settimer sbt_ResT 0
+        else
+            hotkey 'Bandage Self'
+            @setvar! sbt_OwnBand 1
+            settimer sbt_BandageTimer 0
+        endif
     elseif findbuff "bleed" or findbuff "disease" and sbt_UsePanacea = 1 and not poisoned and not queued and timer sbt_PanaT >= 30000 and timer sbt_UseItemTimer >= sbt_UseItemCD and not findbuff "panacea potion cooldown" and findtype 3847 self as sbt_Potion
         dclick sbt_Potion
         settimer sbt_UseItemTimer 0
@@ -1934,9 +2268,14 @@ while not dead
     elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
         dclick sbt_Potion
         settimer sbt_UseItemTimer 0
-    elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
-        hotkey 'Bandage Self'
-        settimer sbt_BandageTimer 0
+    elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_ResT >= sbt_ResHoldCD and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
+        if targetexists and sbt_Stuck = 0 and sbt_ThrOp = 0
+            settimer sbt_ResT 0
+        else
+            hotkey 'Bandage Self'
+            @setvar! sbt_OwnBand 1
+            settimer sbt_BandageTimer 0
+        endif
     elseif findbuff "bleed" or findbuff "disease" and sbt_UsePanacea = 1 and not poisoned and not queued and timer sbt_PanaT >= 30000 and timer sbt_UseItemTimer >= sbt_UseItemCD and not findbuff "panacea potion cooldown" and findtype 3847 self as sbt_Potion
         dclick sbt_Potion
         settimer sbt_UseItemTimer 0
@@ -1996,6 +2335,7 @@ while not dead
         while insysmsg "What instrument" or insysmsg "You play successfully" or insysmsg "You fail to" or insysmsg "You must wait a few moments"
         endwhile
         overhead "- areapeace -" 53
+        @setvar! sbt_Res 0
         useskill 'Peacemaking'
         wft 500
         if insysmsg "What instrument"
@@ -2053,9 +2393,14 @@ while not dead
                 elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
                     dclick sbt_Potion
                     settimer sbt_UseItemTimer 0
-                elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
-                    hotkey 'Bandage Self'
-                    settimer sbt_BandageTimer 0
+                elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_ResT >= sbt_ResHoldCD and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
+                    if targetexists and sbt_Stuck = 0 and sbt_ThrOp = 0
+                        settimer sbt_ResT 0
+                    else
+                        hotkey 'Bandage Self'
+                        @setvar! sbt_OwnBand 1
+                        settimer sbt_BandageTimer 0
+                    endif
                 elseif findbuff "bleed" or findbuff "disease" and sbt_UsePanacea = 1 and not poisoned and not queued and timer sbt_PanaT >= 30000 and timer sbt_UseItemTimer >= sbt_UseItemCD and not findbuff "panacea potion cooldown" and findtype 3847 self as sbt_Potion
                     dclick sbt_Potion
                     settimer sbt_UseItemTimer 0
@@ -2088,7 +2433,7 @@ while not dead
                 settimer sbt_BardSkillTimer 0
             endif
         endif
-        if targetexists
+        if targetexists and sbt_Res = 0
             hotkey "Cancel Current Target"
         endif
     endif
@@ -2128,11 +2473,43 @@ while not dead
         if sbt_UseProvo = 1 and sbt_SkipProvo = 0 and sbt_Step = 2 and sbt_BardReady = 1 and timer sbt_ProvoRetryTimer >= sbt_ProvoRetryCD
             @setvar! sbt_BARD_TARGET1 sbt_BOT_TARGET
             @setvar! sbt_BARD_TARGET2 0
+            @setvar! sbt_Res 1
             @setvar! sbt_FirstTry 0
             for 10
                 if sbt_UseEmergencyPeace = 1 and diffhits >= sbt_EmergencyPeaceDiffHits
                     @setvar! sbt_BardReady 0
                     break
+                endif
+                # --- You are aiming something: wait for you, 3 seconds at most ---
+                if targetexists and sbt_Stuck = 0
+                    @setvar! sbt_CurUp 1
+                    settimer sbt_ResT 0
+                    settimer sbt_CursorT 0
+                    while targetexists and timer sbt_CursorT < 3000
+                        wait 50
+                        # --- Potions while waiting ---
+                        if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                            dclick sbt_Potion
+                            settimer sbt_UseItemTimer 0
+                            settimer sbt_DrankT 0
+                            settimer sbt_HealT 0
+                        elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                            dclick sbt_Potion
+                            settimer sbt_UseItemTimer 0
+                        elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= sbt_HealLookCD and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                            settimer sbt_HealT 0
+                            getlabel sbt_Potion sbt_PotionDesc
+                            if "next usable in" in sbt_PotionDesc
+                            else
+                                dclick sbt_Potion
+                                settimer sbt_DrankT 0
+                                settimer sbt_UseItemTimer 0
+                            endif
+                        endif
+                    endwhile
+                    if targetexists
+                        @setvar! sbt_Stuck 1
+                    endif
                 endif
                 hotkey "Next Non-Friendly Monster Target"
                 @setvar! sbt_BOT_LT lasttarget
@@ -2180,9 +2557,14 @@ while not dead
                         elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
                             dclick sbt_Potion
                             settimer sbt_UseItemTimer 0
-                        elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
-                            hotkey 'Bandage Self'
-                            settimer sbt_BandageTimer 0
+                        elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_ResT >= sbt_ResHoldCD and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
+                            if targetexists and sbt_Stuck = 0 and sbt_ThrOp = 0
+                                settimer sbt_ResT 0
+                            else
+                                hotkey 'Bandage Self'
+                                @setvar! sbt_OwnBand 1
+                                settimer sbt_BandageTimer 0
+                            endif
                         elseif findbuff "bleed" or findbuff "disease" and sbt_UsePanacea = 1 and not poisoned and not queued and timer sbt_PanaT >= 30000 and timer sbt_UseItemTimer >= sbt_UseItemCD and not findbuff "panacea potion cooldown" and findtype 3847 self as sbt_Potion
                             dclick sbt_Potion
                             settimer sbt_UseItemTimer 0
@@ -2223,6 +2605,38 @@ while not dead
                     overhead "- provoking -" 53 sbt_BARD_TARGET2
                 endif
                 @setvar! sbt_Step sbt_AftP
+                # --- You are aiming something: wait for you, 3 seconds at most ---
+                if targetexists and sbt_Stuck = 0
+                    @setvar! sbt_CurUp 1
+                    settimer sbt_ResT 0
+                    settimer sbt_CursorT 0
+                    while targetexists and timer sbt_CursorT < 3000
+                        wait 50
+                        # --- Potions while waiting ---
+                        if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                            dclick sbt_Potion
+                            settimer sbt_UseItemTimer 0
+                            settimer sbt_DrankT 0
+                            settimer sbt_HealT 0
+                        elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                            dclick sbt_Potion
+                            settimer sbt_UseItemTimer 0
+                        elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= sbt_HealLookCD and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                            settimer sbt_HealT 0
+                            getlabel sbt_Potion sbt_PotionDesc
+                            if "next usable in" in sbt_PotionDesc
+                            else
+                                dclick sbt_Potion
+                                settimer sbt_DrankT 0
+                                settimer sbt_UseItemTimer 0
+                            endif
+                        endif
+                    endwhile
+                    if targetexists
+                        @setvar! sbt_Stuck 1
+                    endif
+                endif
+                @setvar! sbt_Res 0
                 useskill 'Provocation'
                 wft 500
                 if insysmsg "What instrument"
@@ -2297,9 +2711,14 @@ while not dead
                     elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
                         dclick sbt_Potion
                         settimer sbt_UseItemTimer 0
-                    elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
-                        hotkey 'Bandage Self'
-                        settimer sbt_BandageTimer 0
+                    elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_ResT >= sbt_ResHoldCD and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
+                        if targetexists and sbt_Stuck = 0 and sbt_ThrOp = 0
+                            settimer sbt_ResT 0
+                        else
+                            hotkey 'Bandage Self'
+                            @setvar! sbt_OwnBand 1
+                            settimer sbt_BandageTimer 0
+                        endif
                     elseif findbuff "bleed" or findbuff "disease" and sbt_UsePanacea = 1 and not poisoned and not queued and timer sbt_PanaT >= 30000 and timer sbt_UseItemTimer >= sbt_UseItemCD and not findbuff "panacea potion cooldown" and findtype 3847 self as sbt_Potion
                         dclick sbt_Potion
                         settimer sbt_UseItemTimer 0
@@ -2366,7 +2785,7 @@ while not dead
                     settimer sbt_ProvoRetryTimer 0
                 endif
             endif
-            if targetexists
+            if targetexists and sbt_Res = 0
                 hotkey "Cancel Current Target"
             endif
         endif
@@ -2402,9 +2821,14 @@ while not dead
         elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
             dclick sbt_Potion
             settimer sbt_UseItemTimer 0
-        elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
-            hotkey 'Bandage Self'
-            settimer sbt_BandageTimer 0
+        elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_ResT >= sbt_ResHoldCD and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
+            if targetexists and sbt_Stuck = 0 and sbt_ThrOp = 0
+                settimer sbt_ResT 0
+            else
+                hotkey 'Bandage Self'
+                @setvar! sbt_OwnBand 1
+                settimer sbt_BandageTimer 0
+            endif
         elseif findbuff "bleed" or findbuff "disease" and sbt_UsePanacea = 1 and not poisoned and not queued and timer sbt_PanaT >= 30000 and timer sbt_UseItemTimer >= sbt_UseItemCD and not findbuff "panacea potion cooldown" and findtype 3847 self as sbt_Potion
             dclick sbt_Potion
             settimer sbt_UseItemTimer 0
@@ -2462,6 +2886,38 @@ while not dead
             if sbt_Noise = 1
                 overhead "- discording -" 53 sbt_BOT_TARGET
             endif
+            # --- You are aiming something: wait for you, 3 seconds at most ---
+            if targetexists and sbt_Stuck = 0
+                @setvar! sbt_CurUp 1
+                settimer sbt_ResT 0
+                settimer sbt_CursorT 0
+                while targetexists and timer sbt_CursorT < 3000
+                    wait 50
+                    # --- Potions while waiting ---
+                    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                        settimer sbt_DrankT 0
+                        settimer sbt_HealT 0
+                    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= sbt_HealLookCD and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        settimer sbt_HealT 0
+                        getlabel sbt_Potion sbt_PotionDesc
+                        if "next usable in" in sbt_PotionDesc
+                        else
+                            dclick sbt_Potion
+                            settimer sbt_DrankT 0
+                            settimer sbt_UseItemTimer 0
+                        endif
+                    endif
+                endwhile
+                if targetexists
+                    @setvar! sbt_Stuck 1
+                endif
+            endif
+            @setvar! sbt_Res 0
             useskill 'Discordance'
             wft 500
             if insysmsg "What instrument"
@@ -2523,9 +2979,14 @@ while not dead
                     elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
                         dclick sbt_Potion
                         settimer sbt_UseItemTimer 0
-                    elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
-                        hotkey 'Bandage Self'
-                        settimer sbt_BandageTimer 0
+                    elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_ResT >= sbt_ResHoldCD and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
+                        if targetexists and sbt_Stuck = 0 and sbt_ThrOp = 0
+                            settimer sbt_ResT 0
+                        else
+                            hotkey 'Bandage Self'
+                            @setvar! sbt_OwnBand 1
+                            settimer sbt_BandageTimer 0
+                        endif
                     elseif findbuff "bleed" or findbuff "disease" and sbt_UsePanacea = 1 and not poisoned and not queued and timer sbt_PanaT >= 30000 and timer sbt_UseItemTimer >= sbt_UseItemCD and not findbuff "panacea potion cooldown" and findtype 3847 self as sbt_Potion
                         dclick sbt_Potion
                         settimer sbt_UseItemTimer 0
@@ -2575,7 +3036,7 @@ while not dead
                     settimer sbt_BardSkillTimer 0
                 endif
             endif
-            if targetexists
+            if targetexists and sbt_Res = 0
                 hotkey "Cancel Current Target"
             endif
         endif
@@ -2612,9 +3073,14 @@ while not dead
         elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
             dclick sbt_Potion
             settimer sbt_UseItemTimer 0
-        elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
-            hotkey 'Bandage Self'
-            settimer sbt_BandageTimer 0
+        elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_ResT >= sbt_ResHoldCD and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
+            if targetexists and sbt_Stuck = 0 and sbt_ThrOp = 0
+                settimer sbt_ResT 0
+            else
+                hotkey 'Bandage Self'
+                @setvar! sbt_OwnBand 1
+                settimer sbt_BandageTimer 0
+            endif
         elseif findbuff "bleed" or findbuff "disease" and sbt_UsePanacea = 1 and not poisoned and not queued and timer sbt_PanaT >= 30000 and timer sbt_UseItemTimer >= sbt_UseItemCD and not findbuff "panacea potion cooldown" and findtype 3847 self as sbt_Potion
             dclick sbt_Potion
             settimer sbt_UseItemTimer 0
@@ -2672,6 +3138,38 @@ while not dead
             if sbt_Noise = 1
                 overhead "- peacing -" 53 sbt_BOT_TARGET
             endif
+            # --- You are aiming something: wait for you, 3 seconds at most ---
+            if targetexists and sbt_Stuck = 0
+                @setvar! sbt_CurUp 1
+                settimer sbt_ResT 0
+                settimer sbt_CursorT 0
+                while targetexists and timer sbt_CursorT < 3000
+                    wait 50
+                    # --- Potions while waiting ---
+                    if sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_DrankT >= 10000 and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                        settimer sbt_DrankT 0
+                        settimer sbt_HealT 0
+                    elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
+                        dclick sbt_Potion
+                        settimer sbt_UseItemTimer 0
+                    elseif sbt_UseHealPotion = 1 and diffhits >= sbt_HealHpDiff and timer sbt_HealT >= sbt_HealLookCD and timer sbt_NobLkT >= 5000 and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3852 self as sbt_Potion
+                        settimer sbt_HealT 0
+                        getlabel sbt_Potion sbt_PotionDesc
+                        if "next usable in" in sbt_PotionDesc
+                        else
+                            dclick sbt_Potion
+                            settimer sbt_DrankT 0
+                            settimer sbt_UseItemTimer 0
+                        endif
+                    endif
+                endwhile
+                if targetexists
+                    @setvar! sbt_Stuck 1
+                endif
+            endif
+            @setvar! sbt_Res 0
             useskill 'Peacemaking'
             wft 500
             if insysmsg "What instrument"
@@ -2733,9 +3231,14 @@ while not dead
                     elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
                         dclick sbt_Potion
                         settimer sbt_UseItemTimer 0
-                    elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
-                        hotkey 'Bandage Self'
-                        settimer sbt_BandageTimer 0
+                    elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_ResT >= sbt_ResHoldCD and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
+                        if targetexists and sbt_Stuck = 0 and sbt_ThrOp = 0
+                            settimer sbt_ResT 0
+                        else
+                            hotkey 'Bandage Self'
+                            @setvar! sbt_OwnBand 1
+                            settimer sbt_BandageTimer 0
+                        endif
                     elseif findbuff "bleed" or findbuff "disease" and sbt_UsePanacea = 1 and not poisoned and not queued and timer sbt_PanaT >= 30000 and timer sbt_UseItemTimer >= sbt_UseItemCD and not findbuff "panacea potion cooldown" and findtype 3847 self as sbt_Potion
                         dclick sbt_Potion
                         settimer sbt_UseItemTimer 0
@@ -2785,9 +3288,30 @@ while not dead
                     settimer sbt_BardSkillTimer 0
                 endif
             endif
-            if targetexists
+            if targetexists and sbt_Res = 0
                 hotkey "Cancel Current Target"
             endif
+        endif
+    endif
+    # --- Your own bandage on somebody else: hold the self bandage ---
+    if targetexists and sbt_ThrOp = 0
+        if sbt_CurUp = 0
+            @setvar! sbt_CurUp 1
+            settimer sbt_CursorT 0
+        endif
+        if timer sbt_CursorT < 8000
+            settimer sbt_ResT 0
+        else
+            @setvar! sbt_Stuck 1
+        endif
+    elseif sbt_CurUp = 1
+        @setvar! sbt_CurUp 0
+        @setvar! sbt_Stuck 0
+    elseif insysmsg "You begin applying the bandages"
+        if sbt_OwnBand = 1
+            @setvar! sbt_OwnBand 0
+        else
+            settimer sbt_ResT 0
         endif
     endif
     # --- Health check ---
@@ -2823,9 +3347,14 @@ while not dead
     elseif sbt_UseCurePotion = 1 and poisoned and not queued and diffhits >= sbt_CureHpDiff and timer sbt_UseItemTimer >= sbt_UseItemCD and findtype 3847 self as sbt_Potion
         dclick sbt_Potion
         settimer sbt_UseItemTimer 0
-    elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
-        hotkey 'Bandage Self'
-        settimer sbt_BandageTimer 0
+    elseif diffhits >= sbt_BandageHpDiff or poisoned or findbuff "bleed" or findbuff "disease" and sbt_UseBandages = 1 and not bandaging and timer sbt_ResT >= sbt_ResHoldCD and timer sbt_BandageTimer >= sbt_BandageCD and findtype "clean bandage%s%" backpack
+        if targetexists and sbt_Stuck = 0 and sbt_ThrOp = 0
+            settimer sbt_ResT 0
+        else
+            hotkey 'Bandage Self'
+            @setvar! sbt_OwnBand 1
+            settimer sbt_BandageTimer 0
+        endif
     elseif findbuff "bleed" or findbuff "disease" and sbt_UsePanacea = 1 and not poisoned and not queued and timer sbt_PanaT >= 30000 and timer sbt_UseItemTimer >= sbt_UseItemCD and not findbuff "panacea potion cooldown" and findtype 3847 self as sbt_Potion
         dclick sbt_Potion
         settimer sbt_UseItemTimer 0
